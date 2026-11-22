@@ -1,9 +1,8 @@
 """
-QUICK TEST CLEAN of the Mendeley Tank 1 data  (Back End II - Alishba)
+Data cleaning of the Mendeley Tank 1 data
 
-This is NOT the official cleaning (that is Fiza's backend/data_cleaning.py).
-It only lets the Back End II methods run on real readings until Fiza's
-cleaned CSV is ready; her file then replaces data/test_tank1_5min.csv.
+Turns the 13 raw Excel files into one cleaned, equally spaced CSV that the
+interpolation, k-NN and Back End II modules all read.
 
 What field1 is
 --------------
@@ -22,11 +21,12 @@ Steps
 5. Fill gaps of up to 15 minutes linearly; longer gaps stay empty.
 
 Output (team format: time in minutes since `timestamp` of time = 0)
-    data/test_tank1_5min.csv   time,level,timestamp
-    data/test_tank1_raw.csv    time,level,timestamp    (valid raw readings)
+    data/tank1_clean.csv   time,level,timestamp   (5-min, used by the API)
+    data/tank1_raw.csv     time,level,timestamp   (valid raw readings, for comparison)
 
-Run (needs pandas + openpyxl, both included in Anaconda):
-    python scripts/quick_clean_tank1.py
+Run once, offline (needs pandas + openpyxl, both included in Anaconda;
+the deployed API only reads the CSV, so pandas is not needed there):
+    python -m backend.data_cleaning
 """
 
 import glob
@@ -35,7 +35,7 @@ import sys
 
 import pandas as pd
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # project root
 DATA = os.path.join(ROOT, "data")
 MIN_D, MAX_D = 19, 88          # valid sensor distance, cm
 STEP = "5min"
@@ -73,8 +73,8 @@ def main():
     outr = pd.DataFrame({"time": minutes(pd.DatetimeIndex(raw.created_at)).round(3),
                          "level": raw.level.values,
                          "timestamp": raw.created_at.dt.strftime("%Y-%m-%d %H:%M:%S").values})
-    out5.to_csv(os.path.join(DATA, "test_tank1_5min.csv"), index=False)
-    outr.to_csv(os.path.join(DATA, "test_tank1_raw.csv"), index=False)
+    out5.to_csv(os.path.join(DATA, "tank1_clean.csv"), index=False)
+    outr.to_csv(os.path.join(DATA, "tank1_raw.csv"), index=False)
 
     print(f"raw readings: {n_all}, kept in {MIN_D}-{MAX_D} cm: {len(raw)} (removed {n_all - len(raw)})")
     print(f"5-min bins: {len(out5)}, with data: {out5.level.notna().sum()}, empty (long gaps): {out5.level.isna().sum()}")

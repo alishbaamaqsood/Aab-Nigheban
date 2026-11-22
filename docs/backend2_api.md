@@ -20,11 +20,12 @@ Cleaned CSV columns: `time,level`. Run real data: `python -m backend.real_data d
 
 ## Real data (Tank 1)
 - `field1` in the Mendeley files is the **distance from the sensor to the water surface** (it rises slowly as
-  water is used and drops when the tank is refilled). We use **water level = 88 − field1** (cm). ⚠️ Fiza: please confirm.
-- Quick test clean (until Fiza's file is ready): `python scripts/quick_clean_tank1.py` → `data/test_tank1_5min.csv`
-  (keeps 19–88 cm, 5-min median, fills gaps ≤ 15 min, longer gaps left empty) and `data/test_tank1_raw.csv`.
-- `/real-data` uses `data/tank1_clean.csv` (Fiza's) if it exists, otherwise the test file.
-- Report: `python -m backend.real_data data/test_tank1_5min.csv --raw data/test_tank1_raw.csv --full 60.3 --low 14.7 --out docs/real_data_results.txt`
+  water is used and drops when the tank is refilled). We use **water level = 88 − field1** (cm).
+- Cleaning (run once, offline): put the 13 Mendeley `.xlsx` files in `data/`, then `python -m backend.data_cleaning`
+  → `data/tank1_clean.csv` (keeps 19–88 cm, 5-min median, fills gaps ≤ 15 min, longer gaps left empty)
+  and `data/tank1_raw.csv` (valid raw readings, not committed).
+- `/real-data`, interpolation and k-NN all read `data/tank1_clean.csv`.
+- Report: `python -m backend.real_data data/tank1_clean.csv --raw data/tank1_raw.csv --full 60.3 --low 14.7 --out docs/real_data_results.txt`
 - Thresholds sit between the sensor's 1-cm steps (60.3 / 14.7 cm). A threshold equal to a reading makes the level
   sit *on* it for hours, so the crossing time is not defined.
 

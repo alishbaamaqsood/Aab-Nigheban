@@ -14,7 +14,7 @@ Input (agreed team format), CSV columns:
     timestamp  optional clock time of each row (used to print real dates)
 
 Run:
-    python -m backend.real_data data/test_tank1_5min.csv --raw data/test_tank1_raw.csv \
+    python -m backend.real_data data/tank1_clean.csv --raw data/tank1_raw.csv \
         --full 60 --low 15 --out docs/real_data_results.txt
 """
 

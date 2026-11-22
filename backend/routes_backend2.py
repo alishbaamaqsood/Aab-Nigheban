@@ -20,8 +20,8 @@ from .error_tables import (integration_error_table, average_level_error_table,
 from .real_data import load_cleaned_csv, read_start_time, analyse, daily_averages
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
-# Fiza's official cleaned file is used when present, otherwise the quick test-clean
-REAL_DATA_FILES = ("tank1_clean.csv", "test_tank1_5min.csv")
+# cleaned Tank 1 data, made by backend/data_cleaning.py
+REAL_DATA_FILES = ("tank1_clean.csv",)
 
 router = APIRouter(tags=["Back End II - Simulation, Integration, Root Finding"])
 
