@@ -1,4 +1,4 @@
-# AquaGuard 💧
+# AquaGuard
 
 **Smart water-tank monitoring with numerical methods and AI** – a Numerical Computing semester project.
 
@@ -6,13 +6,13 @@ AquaGuard uses real readings from an ultrasonic sensor on a water tank (Mendeley
 14 Feb – 3 Apr 2018, ~89,000 readings). It works out how much water the tank holds, when it becomes full
 or low, estimates the level between readings, and forecasts the level up to 6 hours ahead.
 
-> **Deadline:** 4 December · **Status:** back end complete ✅ · front end and deployment in progress ⏳
+> **Deadline:** 4 December · **Status:** back end complete · front end and deployment in progress
 
 ---
 
-## 📋 Project status
+## Project status
 
-### ✅ Done
+### Done
 
 | Module | Part | Details |
 |---|---|---|
@@ -29,7 +29,7 @@ or low, estimates the level between readings, and forecasts the level up to 6 ho
 | Quality | Tests | 50 automated tests (`pytest`), plus a cross-check of every method against SciPy / scikit-learn (all passed) |
 | | Reports | Readable result reports in [`docs/`](docs/README.md) |
 
-### ⏳ Left
+### Left
 
 | Task | Module | Notes |
 |---|---|---|
@@ -38,11 +38,11 @@ or low, estimates the level between readings, and forecasts the level up to 6 ho
 | Connect front end to API | Front End | Axios calls to the FastAPI endpoints |
 | Deploy on Vercel | Front End | Back end needs only `numpy`, `fastapi`, `pydantic` at run time |
 | Report, slides, viva prep | Everyone | Tables and explanations are ready in [`docs/`](docs/README.md) |
-| Confirm the `field1` meaning | Back End I | We treat it as sensor-to-water distance (level = 88 − field1), based on the data pattern; see [Data notes](#-data-notes) |
+| Confirm the `field1` meaning | Back End I | We treat it as sensor-to-water distance (level = 88 − field1), based on the data pattern; see [Data notes](#data-notes) |
 
 ---
 
-## 👥 Team
+## Team
 
 | Module | Responsible |
 |---|---|
@@ -52,7 +52,7 @@ or low, estimates the level between readings, and forecasts the level up to 6 ho
 
 ---
 
-## 📊 Key results
+## Key results
 
 | Topic | Result | Report |
 |---|---|---|
@@ -64,7 +64,7 @@ or low, estimates the level between readings, and forecasts the level up to 6 ho
 
 ---
 
-## 🛠 Tech stack
+## Tech stack
 
 | Layer | Tools |
 |---|---|
@@ -77,7 +77,7 @@ or low, estimates the level between readings, and forecasts the level up to 6 ho
 
 ---
 
-## 📁 Project structure
+## Project structure
 
 ```
 AquaGuard/
@@ -106,7 +106,7 @@ AquaGuard/
 
 ---
 
-## 🚀 Run it locally
+## Run it locally
 
 ```bash
 pip install -r requirements.txt
@@ -131,7 +131,7 @@ python -m backend.forecast_tables --out docs/forecast_results.md
 
 ---
 
-## 🔌 API endpoints
+## API endpoints
 
 | Method | Endpoint | What it gives |
 |---|---|---|
@@ -153,7 +153,7 @@ Full request / response details: [`docs/backend1_api.md`](docs/backend1_api.md),
 
 ---
 
-## 📝 Data notes
+## Data notes
 
 - **Dataset:** Mendeley Data, *Tank 1*: https://data.mendeley.com/datasets/s6tt6j22p9/2
 - **`field1`** is taken as the distance from the sensor down to the water (it rises slowly as water is
