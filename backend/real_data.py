@@ -214,13 +214,21 @@ def main(argv=None):
     ap.add_argument("--full", type=float, required=True, help="full threshold, cm")
     ap.add_argument("--low", type=float, help="low threshold, cm")
     ap.add_argument("--out", help="save the report to this file")
+    ap.add_argument("--interp", choices=["newton_forward", "lagrange"],
+                    help="use an interpolated level curve (4 points) instead of straight lines")
     args = ap.parse_args(argv)
 
     t, y = load_cleaned_csv(args.csv)
     t0 = read_start_time(args.csv)
     raw = load_cleaned_csv(args.raw) if args.raw else None
-    result = analyse(t, y, args.full, args.low, raw=raw, t0=t0)
+    level_fn = None
+    if args.interp:
+        from .interpolation import make_level_function
+        level_fn = make_level_function(t, y, args.interp, 4)
+    result = analyse(t, y, args.full, args.low, raw=raw, t0=t0, level_fn=level_fn)
     text = report(result, daily_averages(t, y, t0))
+    if args.interp:
+        text = f"Level curve between readings: {args.interp} (4 points)\n" + text
     print(text)
     if args.out:
         with open(args.out, "w", encoding="utf-8") as fh:
