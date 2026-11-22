@@ -25,6 +25,20 @@ def test_api_integrate():
     assert bad.status_code == 400
 
 
+def test_api_real_data_uses_csv(tmp_path, monkeypatch):
+    import backend.routes_backend2 as r
+    (tmp_path / "tank1_clean.csv").write_text(
+        "time,level,timestamp\n" + "\n".join(f"{t},{40 + t / 10},2018-02-14 00:00:00" for t in range(0, 400, 5)))
+    monkeypatch.setattr(r, "DATA_DIR", str(tmp_path))
+    r._real_data.cache_clear()
+    body = client.get("/real-data?full=60.3&low=14.7").json()
+    r._real_data.cache_clear()
+    assert body["source"] == "tank1_clean.csv"
+    assert len(body["fill_events"]) == 1
+    assert body["fill_events"][0]["bisection"]["time_min"] == pytest.approx(203.0, abs=1e-4)
+    assert "history" not in body["fill_events"][0]["bisection"]
+
+
 def test_api_root():
     d = simulate(1440, 5)
     r = client.post("/root", json={"time": d["time"], "level": d["level"], "target": 800, "start_hour": 0})

@@ -49,16 +49,19 @@ def find_brackets(t, g_values) -> list[tuple[float, float, str]]:
     Scan sampled values of g and return every interval [t_i, t_{i+1}] where
     the sign changes. Direction is 'rising' (tank filling past the target)
     or 'falling' (tank draining past it).
+
+    Readings exactly equal to the target (g = 0) are stepped over: the bracket
+    runs from the last reading on one side to the first reading on the other
+    side, so a level that merely touches the target is not counted.
     """
     t = np.asarray(t, dtype=float)
     g = np.asarray(g_values, dtype=float)
+    nz = np.flatnonzero(g != 0)
     brackets = []
-    for i in range(len(g) - 1):
-        if g[i] == 0 and i > 0:
-            continue  # already reported as the right end of the previous interval
-        if g[i] * g[i + 1] < 0 or g[i + 1] == 0 or (i == 0 and g[i] == 0):
-            direction = "rising" if g[i + 1] > g[i] else "falling"
-            brackets.append((float(t[i]), float(t[i + 1]), direction))
+    for i, j in zip(nz[:-1], nz[1:]):
+        if g[i] * g[j] < 0:
+            direction = "rising" if g[j] > g[i] else "falling"
+            brackets.append((float(t[i]), float(t[j]), direction))
     return brackets
 
 
@@ -106,12 +109,16 @@ def newton_raphson(f, x0: float, df=None, tol: float = 1e-6, max_iter: int = 50,
     x = float(x0)
     history = []
     for i in range(1, max_iter + 1):
-        fx, dfx = float(f(x)), float(deriv(x))
+        fx = float(f(x))
+        if fx == 0:
+            return RootResult("newton_raphson", x, i - 1, True, "landed exactly on a root", history)
+        dfx = float(deriv(x))
         if dfx == 0:
             return RootResult("newton_raphson", None, i, False, "zero derivative (flat curve)", history)
         x_new = x - fx / dfx
         history.append({"iter": i, "x": x, "f_x": fx, "df_x": dfx, "x_new": x_new, "step": abs(x_new - x)})
-        if bounds is not None and not (bounds[0] <= x_new <= bounds[1]):
+        # small slack so a root sitting exactly on the bracket edge is not rejected by rounding
+        if bounds is not None and not (bounds[0] - tol <= x_new <= bounds[1] + tol):
             return RootResult("newton_raphson", None, i, False, "iterate left the bracket", history)
         if abs(x_new - x) < tol:
             return RootResult("newton_raphson", x_new, i, True, "converged", history)
