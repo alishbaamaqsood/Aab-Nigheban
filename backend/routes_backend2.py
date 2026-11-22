@@ -5,6 +5,8 @@ Mounted in backend/main.py. Fiza adds her router (/interpolate, /forecast)
 the same way, so the two parts never edit the same file.
 """
 
+import os
+from functools import lru_cache
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
@@ -15,6 +17,11 @@ from .integration import trapezoidal, simpson_13_any, average_level
 from .root_finding import find_crossing_times, format_time
 from .error_tables import (integration_error_table, average_level_error_table,
                            root_error_table, tolerance_table, all_tables)
+from .real_data import load_cleaned_csv, read_start_time, analyse, daily_averages
+
+DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
+# Fiza's official cleaned file is used when present, otherwise the quick test-clean
+REAL_DATA_FILES = ("tank1_clean.csv", "test_tank1_5min.csv")
 
 router = APIRouter(tags=["Back End II - Simulation, Integration, Root Finding"])
 
@@ -108,3 +115,37 @@ def get_root_simulated(tol: float = 1e-6):
 def get_error_tables():
     """Every Back End II error table in one response (for the report page)."""
     return all_tables(DEFAULT_MODEL)
+
+
+# ---------------------------------------------------------------- real data
+@lru_cache(maxsize=1)
+def _real_data():
+    for name in REAL_DATA_FILES:
+        path = os.path.join(DATA_DIR, name)
+        if os.path.exists(path):
+            t, y = load_cleaned_csv(path)
+            return name, t, y, read_start_time(path)
+    return None
+
+
+@router.get("/real-data")
+def get_real_data(full: float = 60.3, low: float = 14.7, include_readings: bool = False):
+    """
+    Back End II results on the cleaned Tank 1 data: overall + daily average level
+    (both integration rules) and every full / low event (Bisection vs Newton-Raphson).
+    Thresholds sit between the sensor's 1-cm steps so a crossing time is well defined.
+    """
+    loaded = _real_data()
+    if loaded is None:
+        raise HTTPException(status_code=404, detail=f"no cleaned data file in data/ ({', '.join(REAL_DATA_FILES)})")
+    name, t, y, t0 = loaded
+    result = analyse(t, y, full, low, t0=t0)
+    for key in ("fill_events", "low_events"):
+        for ev in result[key]:              # history is long; the dashboard needs results only
+            ev["bisection"].pop("history", None)
+            ev["newton_raphson"].pop("history", None)
+    out = {"source": name, "start": t0.isoformat() if t0 else None, **result,
+           "daily_average": daily_averages(t, y, t0)}
+    if include_readings:
+        out["readings"] = {"time": t, "level": y}
+    return out

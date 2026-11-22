@@ -36,6 +36,18 @@ def test_find_brackets_directions():
     assert [(a, b, d) for a, b, d in br] == [(0, 1, "rising"), (2, 3, "falling")]
 
 
+def test_find_brackets_steps_over_readings_equal_to_target():
+    # plateau exactly at the target: one crossing spanning the plateau
+    assert find_brackets([0, 1, 2, 3], [1, 0, 0, -1]) == [(0.0, 3.0, "falling")]
+    # level only touches the target and goes back: not a crossing
+    assert find_brackets([0, 1, 2], [1, 0, 1]) == []
+
+
+def test_newton_stops_when_it_lands_on_a_root():
+    r = newton_raphson(lambda x: 0.0 if 1 <= x <= 2 else x - 1.5, 1.5)
+    assert r.converged and r.root == 1.5 and r.iterations == 0
+
+
 def test_crossings_on_sampled_data():
     d = simulate(1440, 5)
     cs = find_crossing_times(d["time"], d["level"], M.full_level, tol=1e-8)

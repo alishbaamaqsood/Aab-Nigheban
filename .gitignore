@@ -7,3 +7,5 @@ venv/
 .vscode/
 node_modules/
 data/*.zip
+data/*.xlsx
+data/test_tank1_raw.csv
