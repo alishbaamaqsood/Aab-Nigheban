@@ -99,12 +99,24 @@ def get_interpolation_tables():
 MODEL_JSON = os.path.join(DATA_DIR, "forecast_model.json")
 
 
+MODEL_PKL = os.path.join(os.path.dirname(DATA_DIR), "models", "knn_forecast.pkl")
+
+
 @lru_cache(maxsize=1)
 def _forecaster():
-    """Chosen model (from forecast_tables) fitted once on all Tank 1 data."""
+    """
+    Trained model from models/knn_forecast.pkl (made by: python -m backend.train_model).
+    Without that file, the chosen settings in data/forecast_model.json are fitted here instead.
+    """
     from .ai_forecast import build_dataset, model_from_config, SELF_EXCLUDE_MIN
     data = _data()
-    if data is None or not os.path.exists(MODEL_JSON):
+    if data is None:
+        return None
+    if os.path.exists(MODEL_PKL):
+        from .train_model import load_model
+        bundle = load_model(MODEL_PKL)
+        return bundle["model"], bundle["t0_minute_of_day"], bundle
+    if not os.path.exists(MODEL_JSON):
         return None
     t, y, t0 = data
     with open(MODEL_JSON, encoding="utf-8") as fh:
@@ -127,7 +139,7 @@ def get_forecast(at: str, low: float = 14.7):
     f = _forecaster()
     if f is None:
         raise HTTPException(status_code=404,
-                            detail="model not ready: run python -m backend.forecast_tables (needs data/tank1_clean.csv)")
+                            detail="model not ready: run python -m backend.train_model (needs data/tank1_clean.csv)")
     model, offset, _ = f
     t, y, t0 = _data()
     try:
