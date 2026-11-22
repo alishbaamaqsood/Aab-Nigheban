@@ -26,7 +26,7 @@ or low, estimates the level between readings, and forecasts the level up to 6 ho
 | | Error tables | Error, order of convergence, iterations vs tolerance |
 | | Real-data results | Full / low times on real data, compared with the actual sensor readings |
 | | API | `/simulate`, `/integrate`, `/root`, `/error-tables`, `/real-data` |
-| Quality | Tests | 51 automated tests (`pytest`), plus a cross-check of every method against SciPy / scikit-learn (all passed) |
+| Quality | Tests | 52 automated tests (`pytest`), plus a cross-check of every method against SciPy / scikit-learn (all passed) |
 | | Reports | Readable result reports in [`docs/`](docs/README.md) |
 
 ### Left
@@ -129,8 +129,8 @@ python -m backend.data_cleaning
 python -m backend.error_tables --out docs/error_tables.md
 python -m backend.real_data data/tank1_clean.csv --raw data/tank1_raw.csv --full 60.3 --low 14.7 --interp lagrange --out docs/real_data_results.md
 python -m backend.interpolation_tables --out docs/interpolation_results.md
-python -m backend.forecast_tables --out docs/forecast_results.md
-python -m backend.train_model            # train + test k-NN, save models/knn_forecast.pkl
+python -m backend.forecast_tables --out docs/forecast_results.md   # AI step 1: choose the best model
+python -m backend.train_model                                       # AI step 2: train, test, save .pkl
 ```
 
 ---

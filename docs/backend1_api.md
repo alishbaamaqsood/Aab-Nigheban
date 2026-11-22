@@ -32,10 +32,12 @@ uses the Lagrange curve between readings (`make_level_function`) → compared in
 - Split by time: 30 training days (last 7 = validation, used to choose), then ~18 test days.
 - Compared: 2 baselines (naive forecast, linear trend) and 4 ML models: k-NN (k = 10…320, mean/median,
   with per-horizon shrinkage), Ridge, Random Forest, Gradient Boosting → **k-NN (k=320, median)** chosen on validation.
-- Results: `docs/forecast_results.md`. Re-run (~1 min): `python -m backend.forecast_tables --out docs/forecast_results.md`
-  (writes `data/forecast_model.json`; the API needs only numpy).
-- **Training file:** `python -m backend.train_model` → load data → train k-NN (first 30 days) → test (rest) →
-  save `models/knn_forecast.pkl` (final model refit on all data + its settings and test results).
-  `/forecast` loads this file; without it, it fits the settings from `data/forecast_model.json`.
+- **Workflow (2 steps, each file has one job):**
+  1. `python -m backend.forecast_tables --out docs/forecast_results.md` - **choose** the model: compares all
+     34 versions, picks the best on validation, writes `data/forecast_model.json` and the report (~1 min).
+  2. `python -m backend.train_model` - **train, test and save** the chosen model: train on the first 30 days,
+     test on the rest, save `models/knn_forecast.pkl` (final model refit on all data + settings + test results).
+- `/forecast` loads only `models/knn_forecast.pkl`; `/forecast/models` shows `data/forecast_model.json`.
+  The API needs only numpy.
 - `low_alert` = when the forecast curve falls below `low` cm (Bisection on the forecast).
 - `/forecast` returns 404 when there are not 6 h of gap-free readings before `at`.

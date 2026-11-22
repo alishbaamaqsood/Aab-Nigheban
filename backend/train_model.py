@@ -1,6 +1,8 @@
 """
 Train the AI forecast model and save it  (Back End I - AI)
 
+AI workflow, step 2 of 2 (step 1, backend/forecast_tables.py, chooses the model).
+
     data load karo -> k-NN train karo -> test karo -> models/knn_forecast.pkl mein save karo
 
 Steps
