@@ -1,4 +1,4 @@
-# AquaGuard
+# AquaGuard - NA PROJECT
 
 **Smart water-tank monitoring with numerical methods and AI** – a Numerical Computing semester project.
 
