@@ -60,7 +60,44 @@ or low, estimates the level between readings, and forecasts the level up to 6 ho
 | Root finding (simulated) | Tank full at **09:13**; Newton-Raphson **4** iterations vs Bisection **26** | [error_tables.md](docs/error_tables.md) |
 | Root finding (real data) | 9 full and 9 low events; predicted times within **~1.5–2 min** of the real sensor readings | [real_data_results.md](docs/real_data_results.md) |
 | Interpolation | Rebuilding hidden 5-min readings from 10-min data: mean error **0.13 cm**; more than ~4 points makes Newton's Forward worse (Runge) | [interpolation_results.md](docs/interpolation_results.md) |
-| AI forecast | **k-NN (k = 320, median)** chosen; **25.7 %** lower error than the naive forecast on validation, **6.2 %** lower 6 h ahead on test | [forecast_results.md](docs/forecast_results.md) |
+| AI forecast | **k-NN (k = 320, median)** chosen; **25.7 %** lower error than the naive forecast on validation, **6.2 %** lower 6 h ahead on test; test accuracy **85.7 %** (within ±2 cm) | [forecast_results.md](docs/forecast_results.md) |
+
+---
+
+## AI forecast model
+
+**Task:** from the last 6 hours of readings, predict the water level 30 min, 1 h, 2 h, 3 h and 6 h ahead,
+and warn when the tank will run low.
+
+**Features:** current level; change in level over the last 30 min, 1 h, 3 h and 6 h; hour of the day.
+
+**Data split** (by time, never shuffled, so the model never sees the future):
+
+| Part | Days | Samples | Used for |
+|---|---|---|---|
+| Training | first 23 days | 5,010 | fitting the models |
+| Validation | next 7 days | 1,469 | choosing the best model and its settings |
+| Test | last ~18 days (from 16 Mar) | 3,810 | final score, used once, never for choosing |
+
+**Workflow** (one job per file):
+
+| Step | File | What it does | Output |
+|---|---|---|---|
+| 1. Choose | `backend/forecast_tables.py` | Compares 34 versions of 2 baselines + 4 ML models on validation | `data/forecast_model.json`, `docs/forecast_results.md` |
+| 2. Train, test, save | `backend/train_model.py` | Trains the chosen k-NN on the training days, tests it on the test days, refits on all data | `models/knn_forecast.pkl` |
+| Use | `/forecast` API | Loads `models/knn_forecast.pkl` | Forecast + low-level alert |
+
+**Test results** (chosen k-NN vs naive forecast "level stays the same"):
+
+| Ahead | 30 min | 1 h | 2 h | 3 h | 6 h | Overall |
+|---|---|---|---|---|---|---|
+| k-NN error (cm) | 0.61 | 1.14 | 2.07 | 2.91 | 4.92 | **2.33** |
+| Naive error (cm) | 0.61 | 1.12 | 2.10 | 3.02 | 5.25 | 2.42 |
+| k-NN accuracy (±2 cm) | 96.0 % | 93.9 % | 88.7 % | 84.9 % | 65.1 % | **85.7 %** |
+
+The model file `models/knn_forecast.pkl` holds the trained model, its settings and these test results.
+k-NN is a "lazy" learner: the stored training samples are the model. When forecasting a moment, the API
+ignores samples within 12 hours of it, so it can never "remember" the answer.
 
 ---
 
@@ -71,6 +108,7 @@ or low, estimates the level between readings, and forecasts the level up to 6 ho
 | Back end | Python, FastAPI, NumPy (all numerical methods written by hand) |
 | Data preparation (offline) | pandas, openpyxl |
 | Model comparison (offline) | scikit-learn (Random Forest, Gradient Boosting – for comparison only) |
+| Model storage | pickle (`models/knn_forecast.pkl`) |
 | Front end | React, Tailwind CSS, Recharts, Axios |
 | Deployment | Vercel |
 | Testing | pytest |
@@ -99,9 +137,10 @@ AquaGuard/
 │   └── report_format.py        Markdown report helpers
 ├── data/
 │   ├── tank1_clean.csv         cleaned 5-min readings (used by the API)
-│   ├── interpolation_tables.json, forecast_model.json   pre-computed results for the API
+│   ├── interpolation_tables.json   pre-computed interpolation tables (for the API)
+│   └── forecast_model.json         model comparison + chosen settings (AI step 1)
 ├── models/
-│   └── knn_forecast.pkl        trained k-NN forecast model (loaded by /forecast)
+│   └── knn_forecast.pkl        trained k-NN forecast model (AI step 2, loaded by /forecast)
 ├── docs/                       result reports and API docs (start at docs/README.md)
 ├── tests/                      pytest tests
 └── requirements.txt
