@@ -1,6 +1,6 @@
 """
 FastAPI endpoints for Back End I: real data and interpolation.
-(/forecast for k-NN is added here later.)
+AI forecast (k-NN): /forecast, /forecast/models.
 """
 
 import json
@@ -92,4 +92,61 @@ def get_interpolation_tables():
         raise HTTPException(status_code=404,
                             detail="tables not generated yet: run python -m backend.interpolation_tables")
     with open(TABLES_JSON, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+# ---------------------------------------------------------------- AI forecast
+MODEL_JSON = os.path.join(DATA_DIR, "forecast_model.json")
+
+
+@lru_cache(maxsize=1)
+def _forecaster():
+    """Chosen model (from forecast_tables) fitted once on all Tank 1 data."""
+    from .ai_forecast import build_dataset, model_from_config, SELF_EXCLUDE_MIN
+    data = _data()
+    if data is None or not os.path.exists(MODEL_JSON):
+        return None
+    t, y, t0 = data
+    with open(MODEL_JSON, encoding="utf-8") as fh:
+        info = json.load(fh)
+    offset = t0.hour * 60 + t0.minute if t0 else 0.0
+    model = model_from_config(info["chosen_config"], exclude_minutes=SELF_EXCLUDE_MIN)
+    model.fit(build_dataset(t, y, t0_minute_of_day=offset))
+    return model, offset, info
+
+
+@router.get("/forecast")
+def get_forecast(at: str, low: float = 14.7):
+    """
+    AI forecast of the Tank 1 level 30 min, 1 h, 2 h, 3 h and 6 h after `at`
+    (e.g. at=2018-03-20 08:00:00, or minutes since the start), using the 6 h before it.
+    Also: when the forecast says the tank will fall below `low` cm (Bisection on the
+    forecast curve), and the actual later readings for comparison (dataset replay).
+    """
+    from .ai_forecast import forecast_at
+    f = _forecaster()
+    if f is None:
+        raise HTTPException(status_code=404,
+                            detail="model not ready: run python -m backend.forecast_tables (needs data/tank1_clean.csv)")
+    model, offset, _ = f
+    t, y, t0 = _data()
+    try:
+        x = float(at)
+    except ValueError:
+        try:
+            x = (datetime.fromisoformat(at) - t0).total_seconds() / 60
+        except (ValueError, TypeError):
+            _bad_request(ValueError("at must be minutes or a date-time like 2018-03-20 08:00:00"))
+    try:
+        return forecast_at(t, y, x, model, offset, low, clock_fn=lambda m: clock(t0, m))
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
+@router.get("/forecast/models")
+def get_forecast_models():
+    """Model comparison (validation + test errors of every model) and the chosen model."""
+    if not os.path.exists(MODEL_JSON):
+        raise HTTPException(status_code=404, detail="run python -m backend.forecast_tables first")
+    with open(MODEL_JSON, encoding="utf-8") as fh:
         return json.load(fh)
