@@ -18,7 +18,7 @@ or low, estimates the level between readings, and forecasts the level up to 6 ho
 |---|---|---|
 | Back End I – Real Data, Interpolation & AI | Data cleaning | 13 Excel files merged, invalid readings removed, sensor distance → water level, 5-min median, gaps marked |
 | | Interpolation | Newton's Forward and Lagrange, error check by hiding real readings, Runge's phenomenon shown |
-| | AI forecast | k-NN compared with 2 baselines and 3 other ML models; best model chosen on validation |
+| | AI forecast | k-NN compared with 2 baselines and 3 other ML models; best model chosen on validation, trained, tested and saved as `models/knn_forecast.pkl` |
 | | API | `/interpolate`, `/interpolate/level`, `/interpolate/error-tables`, `/forecast`, `/forecast/models` |
 | Back End II – Simulation, Integration & Root Finding | Simulator | Synthetic tank with exact answers, used to measure true errors |
 | | Integration | Trapezoidal and Simpson's 1/3: volume change and average level |
@@ -94,11 +94,14 @@ AquaGuard/
 │   ├── real_data.py            methods on real data + report
 │   ├── error_tables.py         simulated-tank error tables
 │   ├── interpolation_tables.py interpolation error tables
-│   ├── forecast_tables.py      model comparison
+│   ├── forecast_tables.py      model comparison (chooses the best model)
+│   ├── train_model.py          trains + tests k-NN, saves models/knn_forecast.pkl
 │   └── report_format.py        Markdown report helpers
 ├── data/
 │   ├── tank1_clean.csv         cleaned 5-min readings (used by the API)
 │   ├── interpolation_tables.json, forecast_model.json   pre-computed results for the API
+├── models/
+│   └── knn_forecast.pkl        trained k-NN forecast model (loaded by /forecast)
 ├── docs/                       result reports and API docs (start at docs/README.md)
 ├── tests/                      pytest tests
 └── requirements.txt
@@ -127,6 +130,7 @@ python -m backend.error_tables --out docs/error_tables.md
 python -m backend.real_data data/tank1_clean.csv --raw data/tank1_raw.csv --full 60.3 --low 14.7 --interp lagrange --out docs/real_data_results.md
 python -m backend.interpolation_tables --out docs/interpolation_results.md
 python -m backend.forecast_tables --out docs/forecast_results.md
+python -m backend.train_model            # train + test k-NN, save models/knn_forecast.pkl
 ```
 
 ---

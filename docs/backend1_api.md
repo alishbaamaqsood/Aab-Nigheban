@@ -1,7 +1,7 @@
 # Back End I – Real Data, Interpolation & AI Forecast
 
 Code: `backend/data_cleaning.py`, `backend/interpolation.py`, `backend/interpolation_tables.py`,
-`backend/ai_forecast.py`, `backend/forecast_tables.py`, `backend/routes_backend1.py`
+`backend/ai_forecast.py`, `backend/forecast_tables.py`, `backend/train_model.py`, `backend/routes_backend1.py`
 Tests: `python -m pytest` · Tables for the report: `python -m backend.interpolation_tables --out docs/interpolation_results.md`
 (also refreshes `data/interpolation_tables.json`, which the API serves; takes ~1 min)
 
@@ -34,5 +34,8 @@ uses the Lagrange curve between readings (`make_level_function`) → compared in
   with per-horizon shrinkage), Ridge, Random Forest, Gradient Boosting → **k-NN (k=320, median)** chosen on validation.
 - Results: `docs/forecast_results.md`. Re-run (~1 min): `python -m backend.forecast_tables --out docs/forecast_results.md`
   (writes `data/forecast_model.json`; the API needs only numpy).
+- **Training file:** `python -m backend.train_model` → load data → train k-NN (first 30 days) → test (rest) →
+  save `models/knn_forecast.pkl` (final model refit on all data + its settings and test results).
+  `/forecast` loads this file; without it, it fits the settings from `data/forecast_model.json`.
 - `low_alert` = when the forecast curve falls below `low` cm (Bisection on the forecast).
 - `/forecast` returns 404 when there are not 6 h of gap-free readings before `at`.
