@@ -2,7 +2,7 @@
 
 Code: `backend/data_cleaning.py`, `backend/interpolation.py`, `backend/interpolation_tables.py`,
 `backend/ai_forecast.py`, `backend/forecast_tables.py`, `backend/routes_backend1.py`
-Tests: `python -m pytest` · Tables for the report: `python -m backend.interpolation_tables --out docs/interpolation_results.txt`
+Tests: `python -m pytest` · Tables for the report: `python -m backend.interpolation_tables --out docs/interpolation_results.md`
 (also refreshes `data/interpolation_tables.json`, which the API serves; takes ~1 min)
 
 ## Methods
@@ -23,8 +23,8 @@ Tests: `python -m pytest` · Tables for the report: `python -m backend.interpola
 `/interpolate/level` returns 404 for a time outside the data or inside a long gap (no readings to interpolate from).
 
 ## Link with root finding
-`python -m backend.real_data data/tank1_clean.csv --raw data/tank1_raw.csv --full 60.3 --low 14.7 --interp lagrange`
-uses the Lagrange curve between readings (`make_level_function`) → results in `docs/real_data_results_lagrange.txt`.
+`python -m backend.real_data data/tank1_clean.csv --raw data/tank1_raw.csv --full 60.3 --low 14.7 --interp lagrange --out docs/real_data_results.md`
+uses the Lagrange curve between readings (`make_level_function`) → compared in `docs/real_data_results.md` (Table R4).
 
 ## AI forecast
 - Task: from the last 6 h, predict the level 30 min, 1 h, 2 h, 3 h and 6 h ahead.
@@ -32,7 +32,7 @@ uses the Lagrange curve between readings (`make_level_function`) → results in 
 - Split by time: 30 training days (last 7 = validation, used to choose), then ~18 test days.
 - Compared: 2 baselines (naive forecast, linear trend) and 4 ML models: k-NN (k = 10…320, mean/median,
   with per-horizon shrinkage), Ridge, Random Forest, Gradient Boosting → **k-NN (k=320, median)** chosen on validation.
-- Results: `docs/forecast_results.txt`. Re-run (~1 min): `python -m backend.forecast_tables --out docs/forecast_results.txt`
+- Results: `docs/forecast_results.md`. Re-run (~1 min): `python -m backend.forecast_tables --out docs/forecast_results.md`
   (writes `data/forecast_model.json`; the API needs only numpy).
 - `low_alert` = when the forecast curve falls below `low` cm (Bisection on the forecast).
 - `/forecast` returns 404 when there are not 6 h of gap-free readings before `at`.

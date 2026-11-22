@@ -6,7 +6,7 @@ best on validation, scores all of them once on the test days, and saves the
 chosen model's settings for the API.
 
 Run (offline, ~1 min):
-    python -m backend.forecast_tables --out docs/forecast_results.txt
+    python -m backend.forecast_tables --out docs/forecast_results.md
 Writes data/forecast_model.json (read by /forecast and /forecast/models).
 Random Forest / Gradient Boosting need scikit-learn (Anaconda has it); they are
 only compared here and are never needed by the API.
@@ -73,57 +73,127 @@ def compare(path: str = DATA_FILE) -> dict:
             "results": [res["results"][i] for i in ranked]}
 
 
+def _family(name: str) -> str:
+    if "(baseline)" in name:
+        return "Baseline"
+    return "ML"
+
+
 def report(c: dict) -> str:
-    out = []
-    p = out.append
-    base = next(r for r in c["results"] if r["model"].startswith("Naive forecast"))
-    best = next(r for r in c["results"] if r["model"] == c["chosen_model"])
-    p("AI FORECAST - which model predicts the Tank 1 level best?")
-    p(f"Samples: fit {c['sizes']['fit']}, validation {c['sizes']['valid']} (last {c['split']['valid_days']} of "
-      f"{c['split']['train_days']} training days), test {c['sizes']['test']} (from {c['split']['test_from']})")
-    p("Compared: 2 baseline methods (naive forecast, linear trend) and 4 ML models")
-    p("(k-NN, Ridge regression, Random Forest, Gradient Boosting), several settings each.")
-    p("Features: current level, change over the last 30 min / 1 h / 3 h / 6 h, hour of day.")
-    p("Model chosen on VALIDATION mean MAE; TEST is scored once and never used to choose.")
-    p(f"\nTABLE F1 - all models, sorted by validation error (cm). within2 = % of forecasts within +-{c['within_cm']:g} cm")
-    hdr = " ".join(f"{h:>6}" for h in [f"{m}m" for m in c["horizons_min"]])
-    p(f"{'model':<60} {'valid':>6} | {'test':>6} {'within2':>8} | test MAE by horizon: {hdr}")
-    for r in c["results"]:
-        mark = "  <- chosen" if r["model"] == c["chosen_model"] else ""
-        hs = " ".join(f"{h['mae']:>6.2f}" for h in r["test"]["horizons"])
-        p(f"{r['model'][:60]:<60} {r['valid_mae']:>6.3f} | {r['test']['mean_mae']:>6.3f} "
-          f"{r['test']['within_2cm_pct']:>7.1f}% | {' ' * 21}{hs}{mark}")
-    p("\nTABLE F2 - chosen model vs naive forecast (baseline) on the test days")
-    p(f"{'horizon':>8} | {'naive MAE':>12} {'chosen MAE':>11} {'better by':>10} | {'naive within2':>16} {'chosen within2':>15}")
-    for hb, hc in zip(base["test"]["horizons"], best["test"]["horizons"]):
-        gain = 100 * (hb["mae"] - hc["mae"]) / hb["mae"]
-        p(f"{str(hb['horizon_min']) + ' min':>8} | {hb['mae']:>12.3f} {hc['mae']:>11.3f} {gain:>9.1f}% | "
-          f"{hb['within_2cm_pct']:>15.1f}% {hc['within_2cm_pct']:>14.1f}%")
+    from .report_format import Report, table
+
+    res = c["results"]
+    base = next(r for r in res if r["model"].startswith("Naive forecast"))
+    best = next(r for r in res if r["model"] == c["chosen_model"])
     vg = 100 * (base["valid_mae"] - best["valid_mae"]) / base["valid_mae"]
     tg = 100 * (base["test"]["mean_mae"] - best["test"]["mean_mae"]) / base["test"]["mean_mae"]
-    p(f"\nChosen: {c['chosen_model']}")
-    p(f"Mean error vs naive forecast: {vg:.1f}% lower on validation, {tg:.1f}% lower on test.")
-    p("Notes: the tank level mostly changes slowly, so the naive forecast ('no change') is a strong baseline,")
-    p("especially 30 min ahead")
-    p("(lambda = 0 there). Refills come suddenly and are hard to predict, which limits every model at 3-6 h.")
-    p("The test days were harder than the validation days for ALL models (more refills), so test errors are higher.")
-    return "\n".join(out)
+    hb6, hc6 = base["test"]["horizons"][-1], best["test"]["horizons"][-1]
+
+    # best setting of each method, for a short overview table
+    groups = {}
+    for r in res:
+        n = r["model"]
+        key = ("k-NN" if "k-NN" in n else "Naive forecast" if n.startswith("Naive") else
+               "Linear trend" if n.startswith("Linear trend") else "Ridge regression" if n.startswith("Ridge") else n)
+        if key not in groups or r["valid_mae"] < groups[key]["valid_mae"]:
+            groups[key] = r
+    overview = sorted(groups.items(), key=lambda kv: kv[1]["valid_mae"])
+
+    r = Report("AI Forecast - Which Model Predicts the Tank Level Best?", f"""
+**Task:** looking at the last 6 hours of readings, predict the Tank 1 water level **30 min, 1 h, 2 h,
+3 h and 6 h ahead**.
+
+- **Features** (what the model sees): current level; how much the level changed in the last 30 min,
+  1 h, 3 h and 6 h; hour of the day.
+- **Compared:** 2 **baseline** methods (no learning) and 4 **ML** models, each with several settings:
+
+| Type | Method | Idea |
+| ---- | ------ | ---- |
+| Baseline | Naive forecast | "The level stays where it is now." Every ML model must beat this. |
+| Baseline | Linear trend | Continue the slope of the last 30-120 min. |
+| ML | **k-Nearest Neighbours (k-NN)** | Find the k most similar past moments, take the median of what happened next. |
+| ML | Ridge regression | A linear formula of the features, with weights kept small. |
+| ML | Random Forest | 200 decision trees, averaged (scikit-learn). |
+| ML | Gradient Boosting | Trees built one after another, each fixing the last one's errors (scikit-learn). |
+
+- **Fair test (split by time, never shuffled):** first {c['split']['train_days']} days for training, of which
+  the last {c['split']['valid_days']} days are **validation** (used to choose the model); the remaining days
+  (from {c['split']['test_from']}) are the **test**, scored once and never used to choose.
+- **Error** = mean absolute error (MAE) in cm. **Accuracy** = % of forecasts within ±{c['within_cm']:g} cm.
+""")
+    r.summary([
+        f"**Chosen model: k-NN (k = {c['chosen_config'].get('k')}, median)**, the best on validation "
+        "(the method named in the proposal also turned out best).",
+        f"**{vg:.1f}% lower error than the naive forecast on validation, {tg:.1f}% lower on test.**",
+        f"**Biggest gain 6 hours ahead:** error {hb6['mae']:.2f} → {hc6['mae']:.2f} cm, forecasts within ±2 cm "
+        f"{hb6['within_2cm_pct']:.0f}% → {hc6['within_2cm_pct']:.0f}%.",
+        "**30 min ahead nothing beats \"no change\"**: the level hardly moves in 30 minutes, so the model "
+        "uses the naive forecast there (λ = 0).",
+        "**Random Forest and Gradient Boosting did worse than k-NN on validation.** With only 30 days of data, "
+        "flexible tree models can fit the training days too closely (overfitting); k-NN with a large k averages "
+        "over many similar moments and stays steadier.",
+    ])
+
+    r.section("Table F1 - Best setting of each method",
+              "Each method's best version (lowest validation error). Lower error is better.",
+              table(["Rank", "Type", "Method (best setting)", "Validation error (cm)", "Test error (cm)",
+                     "Test accuracy (±2 cm)"],
+                    [[i, _family(r_["model"]), name if name != "k-NN" else r_["model"].replace("Shrunk ", ""),
+                      f"{r_['valid_mae']:.3f}", f"{r_['test']['mean_mae']:.3f}", f"{r_['test']['within_2cm_pct']:.1f}%"]
+                     for i, (name, r_) in enumerate(overview, 1)], "rllrrr"),
+              "k-NN is clearly best on validation. On the test days all methods are closer together, because the "
+              "test days had more sudden refills (6 in 18 days vs 3 in 30 training days), which no method can see "
+              "coming.")
+
+    r.section("Table F2 - Chosen k-NN vs naive forecast, by horizon (test days)",
+              "How far ahead the forecast is, and how much better the chosen model is there.",
+              table(["Ahead", "Naive error (cm)", "k-NN error (cm)", "Better by", "Naive accuracy (±2 cm)",
+                     "k-NN accuracy (±2 cm)"],
+                    [[f"{hb['horizon_min']} min" if hb["horizon_min"] < 60 else f"{hb['horizon_min'] // 60} h",
+                      f"{hb['mae']:.3f}", f"{hc['mae']:.3f}", f"{100 * (hb['mae'] - hc['mae']) / hb['mae']:+.1f}%",
+                      f"{hb['within_2cm_pct']:.1f}%", f"{hc['within_2cm_pct']:.1f}%"]
+                     for hb, hc in zip(base["test"]["horizons"], best["test"]["horizons"])]),
+              "The further ahead, the more k-NN helps. Very short forecasts are already almost perfect with "
+              "\"no change\".")
+
+    hdr = [f"{m} min" if m < 60 else f"{m // 60} h" for m in c["horizons_min"]]
+    r.section("Table F3 - Every model and setting tried",
+              f"All {len(res)} versions, sorted by validation error. λ (lambda) = how much of the k-NN change is "
+              "used at each horizon (0 = naive, 1 = full k-NN), tuned on validation. Last columns: test error "
+              "(cm) at each horizon.",
+              table(["Model", "Type", "Validation", "Test", "Accuracy"] + hdr,
+                    [[("**" + r_["model"] + "**") if r_["model"] == c["chosen_model"] else r_["model"],
+                      _family(r_["model"]), f"{r_['valid_mae']:.3f}", f"{r_['test']['mean_mae']:.3f}",
+                      f"{r_['test']['within_2cm_pct']:.1f}%"] + [f"{h['mae']:.2f}" for h in r_["test"]["horizons"]]
+                     for r_ in res], "ll" + "r" * (3 + len(hdr))),
+              "Median works better than mean for k-NN (it ignores rare jumps), and a larger k is steadier. "
+              "Raw 5-min readings and \"same time yesterday\" features were also tried during development and "
+              "did worse on validation, so they were left out.")
+
+    r.text("*Generated by `python -m backend.forecast_tables --out docs/forecast_results.md` "
+           "(add `--from-json` to reuse the saved results instead of retraining, ~1 min)*")
+    return r.render()
 
 
 def main(argv=None):
+    from .report_format import save, show
     ap = argparse.ArgumentParser()
     ap.add_argument("--csv", default=DATA_FILE)
-    ap.add_argument("--out", help="save the text report here")
+    ap.add_argument("--out", help="save the Markdown report here")
     ap.add_argument("--json", default=MODEL_JSON)
+    ap.add_argument("--from-json", action="store_true",
+                    help="build the report from the saved results instead of retraining (~1 min)")
     args = ap.parse_args(argv)
-    c = compare(args.csv)
+    if args.from_json:
+        with open(args.json, encoding="utf-8") as fh:
+            c = json.load(fh)
+    else:
+        c = compare(args.csv)
+        with open(args.json, "w", encoding="utf-8") as fh:
+            json.dump(c, fh, indent=1)
     text = report(c)
-    print(text)
-    if args.out:
-        with open(args.out, "w", encoding="utf-8") as fh:
-            fh.write(text + "\n")
-    with open(args.json, "w", encoding="utf-8") as fh:
-        json.dump(c, fh, indent=1)
+    save(text, args.out)
+    show(text)
 
 
 if __name__ == "__main__":
