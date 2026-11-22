@@ -75,7 +75,7 @@ def test_tune_lambdas_and_shrunk():
 def test_models_beat_or_match_baseline_on_regular_data():
     t, y = daily_tank(45)
     r = select_and_test(build_dataset(t, y))
-    base = next(x for x in r["results"] if x["model"].startswith("Persistence"))
+    base = next(x for x in r["results"] if x["model"].startswith("Naive forecast"))
     best = next(x for x in r["results"] if x["model"] == r["best_model"])
     assert best["valid_mae"] <= base["valid_mae"]
 

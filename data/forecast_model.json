@@ -935,10 +935,10 @@
    }
   },
   {
-   "model": "Persistence (baseline)",
+   "model": "Naive forecast (baseline)",
    "valid_mae": 1.4444860449285228,
    "test": {
-    "model": "Persistence (baseline)",
+    "model": "Naive forecast (baseline)",
     "mean_mae": 2.421548556430446,
     "within_2cm_pct": 82.9501312335958,
     "horizons": [
@@ -1304,10 +1304,10 @@
    }
   },
   {
-   "model": "Trend (last 120 min)",
+   "model": "Linear trend, last 120 min (baseline)",
    "valid_mae": 2.104314440465268,
    "test": {
-    "model": "Trend (last 120 min)",
+    "model": "Linear trend, last 120 min (baseline)",
     "mean_mae": 2.998022458062308,
     "within_2cm_pct": 75.19160104986877,
     "horizons": [
@@ -1345,10 +1345,10 @@
    }
   },
   {
-   "model": "Trend (last 60 min)",
+   "model": "Linear trend, last 60 min (baseline)",
    "valid_mae": 2.2566471649521347,
    "test": {
-    "model": "Trend (last 60 min)",
+    "model": "Linear trend, last 60 min (baseline)",
     "mean_mae": 3.0558202558596257,
     "within_2cm_pct": 75.23884514435696,
     "horizons": [
@@ -1386,10 +1386,10 @@
    }
   },
   {
-   "model": "Trend (last 30 min)",
+   "model": "Linear trend, last 30 min (baseline)",
    "valid_mae": 2.773646795682194,
    "test": {
-    "model": "Trend (last 30 min)",
+    "model": "Linear trend, last 30 min (baseline)",
     "mean_mae": 3.322278590176228,
     "within_2cm_pct": 73.96850393700788,
     "horizons": [

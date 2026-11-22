@@ -17,10 +17,12 @@ How the data is used
     validation = last 7 of those    (choosing the model and k)
     test       = remaining days     (final, untouched score)
 
-Models (all plain numpy, so the deployed API needs no extra libraries)
-------
-* Persistence  - "level stays the same"            (baseline to beat)
-* Trend        - continue the slope of the last hour
+Methods (all plain numpy, so the deployed API needs no extra libraries)
+-------
+Baselines (no learning; an ML model is only useful if it beats them):
+* Naive forecast       - "level stays the same" (also called persistence)
+* Linear trend         - continue the recent slope (trend extrapolation)
+ML models:
 * k-NN         - find the k most similar past situations, take the median
                  (or mean) of what happened next
 * Ridge        - linear regression with a small penalty on the weights
@@ -86,7 +88,8 @@ def subset(d: Dataset, mask) -> Dataset:
 
 # ---------------------------------------------------------------- models
 class Persistence:
-    name = "Persistence (baseline)"
+    """Naive (persistence) forecast: the level stays where it is now."""
+    name = "Naive forecast (baseline)"
 
     def fit(self, d: Dataset):
         self.n_out = d.Y.shape[1]
@@ -97,10 +100,10 @@ class Persistence:
 
 
 class Trend:
-    """Least-squares slope of the last `last` readings, continued forward."""
+    """Linear trend extrapolation: least-squares slope of the last `last` readings, continued forward."""
     def __init__(self, last: int = 12, horizons=HORIZONS):
         self.last, self.horizons = last, np.asarray(horizons, float)
-        self.name = f"Trend (last {last * 5:.0f} min)"
+        self.name = f"Linear trend, last {last * 5:.0f} min (baseline)"
 
     def fit(self, d: Dataset):
         return self

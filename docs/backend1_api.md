@@ -30,8 +30,8 @@ uses the Lagrange curve between readings (`make_level_function`) → results in 
 - Task: from the last 6 h, predict the level 30 min, 1 h, 2 h, 3 h and 6 h ahead.
 - Features: current level, change over the last 30 min / 1 h / 3 h / 6 h, hour of day.
 - Split by time: 30 training days (last 7 = validation, used to choose), then ~18 test days.
-- Compared: Persistence (baseline), Trend, k-NN (k = 10…320, mean/median, with per-horizon shrinkage),
-  Ridge, Random Forest, Gradient Boosting → **k-NN (k=320, median)** chosen on validation.
+- Compared: 2 baselines (naive forecast, linear trend) and 4 ML models: k-NN (k = 10…320, mean/median,
+  with per-horizon shrinkage), Ridge, Random Forest, Gradient Boosting → **k-NN (k=320, median)** chosen on validation.
 - Results: `docs/forecast_results.txt`. Re-run (~1 min): `python -m backend.forecast_tables --out docs/forecast_results.txt`
   (writes `data/forecast_model.json`; the API needs only numpy).
 - `low_alert` = when the forecast curve falls below `low` cm (Bisection on the forecast).

@@ -76,11 +76,13 @@ def compare(path: str = DATA_FILE) -> dict:
 def report(c: dict) -> str:
     out = []
     p = out.append
-    base = next(r for r in c["results"] if r["model"].startswith("Persistence"))
+    base = next(r for r in c["results"] if r["model"].startswith("Naive forecast"))
     best = next(r for r in c["results"] if r["model"] == c["chosen_model"])
     p("AI FORECAST - which model predicts the Tank 1 level best?")
     p(f"Samples: fit {c['sizes']['fit']}, validation {c['sizes']['valid']} (last {c['split']['valid_days']} of "
       f"{c['split']['train_days']} training days), test {c['sizes']['test']} (from {c['split']['test_from']})")
+    p("Compared: 2 baseline methods (naive forecast, linear trend) and 4 ML models")
+    p("(k-NN, Ridge regression, Random Forest, Gradient Boosting), several settings each.")
     p("Features: current level, change over the last 30 min / 1 h / 3 h / 6 h, hour of day.")
     p("Model chosen on VALIDATION mean MAE; TEST is scored once and never used to choose.")
     p(f"\nTABLE F1 - all models, sorted by validation error (cm). within2 = % of forecasts within +-{c['within_cm']:g} cm")
@@ -91,8 +93,8 @@ def report(c: dict) -> str:
         hs = " ".join(f"{h['mae']:>6.2f}" for h in r["test"]["horizons"])
         p(f"{r['model'][:60]:<60} {r['valid_mae']:>6.3f} | {r['test']['mean_mae']:>6.3f} "
           f"{r['test']['within_2cm_pct']:>7.1f}% | {' ' * 21}{hs}{mark}")
-    p("\nTABLE F2 - chosen model vs baseline on the test days")
-    p(f"{'horizon':>8} | {'baseline MAE':>12} {'chosen MAE':>11} {'better by':>10} | {'baseline within2':>16} {'chosen within2':>15}")
+    p("\nTABLE F2 - chosen model vs naive forecast (baseline) on the test days")
+    p(f"{'horizon':>8} | {'naive MAE':>12} {'chosen MAE':>11} {'better by':>10} | {'naive within2':>16} {'chosen within2':>15}")
     for hb, hc in zip(base["test"]["horizons"], best["test"]["horizons"]):
         gain = 100 * (hb["mae"] - hc["mae"]) / hb["mae"]
         p(f"{str(hb['horizon_min']) + ' min':>8} | {hb['mae']:>12.3f} {hc['mae']:>11.3f} {gain:>9.1f}% | "
@@ -100,8 +102,9 @@ def report(c: dict) -> str:
     vg = 100 * (base["valid_mae"] - best["valid_mae"]) / base["valid_mae"]
     tg = 100 * (base["test"]["mean_mae"] - best["test"]["mean_mae"]) / base["test"]["mean_mae"]
     p(f"\nChosen: {c['chosen_model']}")
-    p(f"Mean error vs baseline: {vg:.1f}% lower on validation, {tg:.1f}% lower on test.")
-    p("Notes: the tank level mostly changes slowly, so 'no change' is a strong baseline, especially 30 min ahead")
+    p(f"Mean error vs naive forecast: {vg:.1f}% lower on validation, {tg:.1f}% lower on test.")
+    p("Notes: the tank level mostly changes slowly, so the naive forecast ('no change') is a strong baseline,")
+    p("especially 30 min ahead")
     p("(lambda = 0 there). Refills come suddenly and are hard to predict, which limits every model at 3-6 h.")
     p("The test days were harder than the validation days for ALL models (more refills), so test errors are higher.")
     return "\n".join(out)
