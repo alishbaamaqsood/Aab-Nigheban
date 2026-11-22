@@ -108,3 +108,14 @@ def test_api_forecast_on_real_data():
     assert c.get("/forecast", params={"at": "2018-02-14 05:00:00"}).status_code == 404
     assert c.get("/forecast", params={"at": "someday"}).status_code == 400
     assert c.get("/forecast/models").json()["chosen_config"]["type"] == "knn"
+
+
+def test_api_forecast_needs_pkl(tmp_path, monkeypatch):
+    import backend.routes_backend1 as r
+    monkeypatch.setattr(r, "MODEL_PKL", str(tmp_path / "missing.pkl"))
+    r._forecaster.cache_clear()
+    try:
+        res = TestClient(app).get("/forecast", params={"at": "2018-03-24 03:00:00"})
+        assert res.status_code == 404 and "train_model" in res.json()["detail"]
+    finally:
+        r._forecaster.cache_clear()

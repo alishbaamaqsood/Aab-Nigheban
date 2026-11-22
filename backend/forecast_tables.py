@@ -1,13 +1,15 @@
 """
 Forecast model comparison  (Back End I - AI extension)
 
+AI workflow, step 1 of 2: CHOOSE the model.
 Compares every candidate model on the SAME chronological split, picks the
-best on validation, scores all of them once on the test days, and saves the
-chosen model's settings for the API.
+best on validation, scores all of them once on the test days (for the report),
+and saves the comparison with the chosen settings.
+Step 2 is backend/train_model.py: train, test and save the chosen model (.pkl).
 
 Run (offline, ~1 min):
     python -m backend.forecast_tables --out docs/forecast_results.md
-Writes data/forecast_model.json (read by /forecast and /forecast/models).
+Writes data/forecast_model.json (read by train_model.py and /forecast/models).
 Random Forest / Gradient Boosting need scikit-learn (Anaconda has it); they are
 only compared here and are never needed by the API.
 """
