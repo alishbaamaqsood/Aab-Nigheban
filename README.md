@@ -26,7 +26,7 @@ or low, estimates the level between readings, and forecasts the level up to 6 ho
 | | Error tables | Error, order of convergence, iterations vs tolerance |
 | | Real-data results | Full / low times on real data, compared with the actual sensor readings |
 | | API | `/simulate`, `/integrate`, `/root`, `/error-tables`, `/real-data` |
-| Quality | Tests | 50 automated tests (`pytest`), plus a cross-check of every method against SciPy / scikit-learn (all passed) |
+| Quality | Tests | 51 automated tests (`pytest`), plus a cross-check of every method against SciPy / scikit-learn (all passed) |
 | | Reports | Readable result reports in [`docs/`](docs/README.md) |
 
 ### Left
