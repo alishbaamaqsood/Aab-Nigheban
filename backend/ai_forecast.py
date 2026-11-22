@@ -11,7 +11,7 @@ How the data is used
   1 h, 3 h and 6 h, and the hour of day (sin/cos, so 23:55 is close to 00:00).
   Targets: change in level after each horizon.
   (Raw 5-min readings as features and "same time yesterday" features were
-  tried too; both did worse on validation, see docs/forecast_results.txt.)
+  tried too; both did worse on validation, see docs/forecast_results.md.)
 * Split by TIME, never shuffled (the future must not leak into training):
     train      = first 30 days      (model fitting)
     validation = last 7 of those    (choosing the model and k)

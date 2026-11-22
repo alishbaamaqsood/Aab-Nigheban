@@ -1,7 +1,7 @@
 # Back End II – Alishba (Simulation, Integration, Root Finding)
 
 Run: `pip install -r requirements.txt` → `uvicorn backend.main:app --reload` → open http://127.0.0.1:8000/docs
-Tests: `python -m pytest` · Error tables for the report: `python -m backend.error_tables` (saved copy: `docs/error_tables.txt`)
+Tests: `python -m pytest` · Error tables for the report: `python -m backend.error_tables --out docs/error_tables.md`
 
 ## Data format (agreed with Fiza)
 `time` = minutes, equally spaced (5 min) · `level` = cm or %.
@@ -25,7 +25,7 @@ Cleaned CSV columns: `time,level`. Run real data: `python -m backend.real_data d
   → `data/tank1_clean.csv` (keeps 19–88 cm, 5-min median, fills gaps ≤ 15 min, longer gaps left empty)
   and `data/tank1_raw.csv` (valid raw readings, not committed).
 - `/real-data`, interpolation and k-NN all read `data/tank1_clean.csv`.
-- Report: `python -m backend.real_data data/tank1_clean.csv --raw data/tank1_raw.csv --full 60.3 --low 14.7 --out docs/real_data_results.txt`
+- Report: `python -m backend.real_data data/tank1_clean.csv --raw data/tank1_raw.csv --full 60.3 --low 14.7 --interp lagrange --out docs/real_data_results.md`
 - Thresholds sit between the sensor's 1-cm steps (60.3 / 14.7 cm). A threshold equal to a reading makes the level
   sit *on* it for hours, so the crossing time is not defined.
 

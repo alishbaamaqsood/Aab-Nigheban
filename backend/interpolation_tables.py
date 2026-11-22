@@ -1,7 +1,7 @@
 """
 Interpolation error tables  (Back End I)
 
-Run:  python -m backend.interpolation_tables --out docs/interpolation_results.txt
+Run:  python -m backend.interpolation_tables --out docs/interpolation_results.md
       (also writes data/interpolation_tables.json, which /interpolate/error-tables serves)
 """
 
@@ -81,62 +81,109 @@ def all_tables(path: str = DATA_FILE) -> dict:
 
 
 def report(tables: dict) -> str:
-    out = []
-    p = out.append
-    f = lambda v: "-" if v is None else f"{v:10.4f}"
-    p("INTERPOLATION - Newton's Forward vs Lagrange")
+    from .report_format import Report, table, num
 
-    p("\nTABLE I1 - Simulator (exact curve), samples every 60 min, estimate every 5 min: mean |error| (L)")
-    p(f"{'points':>6} | {'Newton Fwd':>12} {'Lagrange':>12}")
-    for r in tables["simulator"]:
-        p(f"{r['n_points']:>6} | {r['newton_forward_mae']:>12.3e} {r['lagrange_mae']:>12.3e}")
-    p("  Smooth curve: more points -> much smaller error. Lagrange uses points on both sides of x,")
-    p("  Newton's Forward only points to the right, so Lagrange is more accurate with the same count.")
+    sim, gap, pts, ex = tables["simulator"], tables["gap_size"], tables["number_of_points"], tables["worked_example"]
+    g10 = next(r for r in gap if r["data_every_min"] == 10)
+    g60 = next(r for r in gap if r["data_every_min"] == 60)
+    p4 = next(r for r in pts if r["n_points"] == 4)
+    p10 = next(r for r in pts if r["n_points"] == max(x["n_points"] for x in pts))
 
-    p("\nTABLE I2 - Real Tank 1: hide readings, rebuild them from sparser data (4 points): mean |error| (cm)")
-    p(f"{'data every':>10} {'hidden':>7} | {'linear(2)':>10} {'Newton Fwd':>10} {'Lagrange':>10} | "
-      f"{'NF rmse':>8} {'Lag rmse':>8}")
-    for r in tables["gap_size"]:
-        p(f"{str(r['data_every_min']) + ' min':>10} {r['hidden']:>7} | {f(r['linear_mae'])} {f(r['newton_forward_mae'])} "
-          f"{f(r['lagrange_mae'])} | {r['newton_forward_rmse']:>8.4f} {r['lagrange_rmse']:>8.4f}")
-    p("  Bigger gaps -> bigger error. Real readings move in 1-cm steps and jump at refills,")
-    p("  so a straight line (2 points) is already as good as higher-degree curves.")
+    r = Report("Interpolation - Newton's Forward vs Lagrange", """
+**Interpolation** estimates the tank level *between* two readings (for example at 09:25:00 when
+readings exist only at 09:22:30 and 09:27:30) and rebuilds missing readings.
 
-    p("\nTABLE I3 - Real Tank 1 (30-min data): mean |error| (cm) vs number of points")
-    p(f"{'points':>6} | {'Newton Fwd':>10} {'Lagrange':>10} {'NF centred':>10}")
-    for r in tables["number_of_points"]:
-        p(f"{r['n_points']:>6} | {f(r['newton_forward_mae'])} {f(r['lagrange_mae'])} {f(r['newton_forward_centered_mae'])}")
-    p("  Newton's Forward error grows fast with more points (Runge's phenomenon: the polynomial swings")
-    p("  away from the data on the far side). Given the SAME centred points, Newton's Forward = Lagrange")
-    p("  exactly, because only one polynomial passes through n points.")
+- **Newton's Forward** needs equally spaced readings. It builds a forward-difference table and uses
+  the reading just *left* of x plus the next ones to the right.
+- **Lagrange** works with any spacing. We use the readings *centred* around x (2 left, 2 right).
+- Through the same n points there is only **one** polynomial, so both methods give the same answer on
+  the same points. They differ in how it is computed and which points are natural for each.
 
-    ex = tables["worked_example"]
-    p(f"\nWORKED EXAMPLE - level at {ex['at_clock']} (t = {ex['at_min']} min) during a refill")
-    for c, x, yv in zip(ex["clocks"], ex["x_points"], ex["y_points"]):
-        p(f"  {c}   t = {x:>9.1f}   y = {yv:6.2f} cm")
-    p("  Forward differences:")
-    for k, row in enumerate(ex["difference_table"]):
-        p(f"    D^{k}: " + "  ".join(f"{v:7.2f}" for v in row))
-    p(f"  Newton's Forward = {ex['newton_forward']:.4f} cm | Lagrange = {ex['lagrange']:.4f} cm | "
-      f"linear = {ex['linear']:.4f} cm")
-    return "\n".join(out)
+**How the error is measured:** on the simulator the exact curve is known. On real data we *hide*
+some real readings, estimate them from the others, and compare with the hidden true value.
+""")
+    r.summary([
+        "**Smooth curve (simulator): more points = much smaller error**, and Lagrange beats Newton's Forward "
+        "with the same number of points, because its points sit on both sides of x.",
+        f"**Real data: 2-4 points is best.** Rebuilding 5-min readings from 10-min data gives a mean error of "
+        f"only {g10['lagrange_mae']:.2f} cm (Lagrange); from 60-min data {g60['lagrange_mae']:.2f} cm.",
+        f"**Too many points hurts (Runge's phenomenon):** Newton's Forward error grows from "
+        f"{p4['newton_forward_mae']:.2f} cm (4 points) to {p10['newton_forward_mae']:.2f} cm "
+        f"({p10['n_points']} points).",
+        f"**Same points, same answer:** Newton's Forward on centred points = Lagrange exactly "
+        f"(worked example: both {ex['lagrange']:.4f} cm).",
+    ])
+
+    r.section("Table I1 - Simulator (exact curve known)",
+              "Volume sampled every 60 min, estimated every 5 min in between, compared with the exact volume. "
+              "Mean absolute error in litres.",
+              table(["Points used", "Newton's Forward error (L)", "Lagrange error (L)"],
+                    [[x["n_points"], num(x["newton_forward_mae"]), num(x["lagrange_mae"])] for x in sim]),
+              "On a smooth curve every extra point helps a lot. Lagrange is more accurate because x sits in the "
+              "middle of its points; Newton's Forward uses points only on one side.")
+
+    r.section("Table I2 - Real Tank 1: rebuilding hidden readings (4 points)",
+              "Keep only every 2nd / 3rd / 6th / 12th reading, hide the rest, estimate them, compare. "
+              "Mean absolute error in cm (RMSE also given; it weighs big misses more).",
+              table(["Data every", "Readings hidden", "Straight line (2 pts)", "Newton's Forward",
+                     "Lagrange", "NF RMSE", "Lagrange RMSE"],
+                    [[f"{x['data_every_min']} min", x["hidden"], f"{x['linear_mae']:.3f}",
+                      f"{x['newton_forward_mae']:.3f}", f"{x['lagrange_mae']:.3f}",
+                      f"{x['newton_forward_rmse']:.3f}", f"{x['lagrange_rmse']:.3f}"] for x in gap]),
+              "Bigger gaps give bigger errors. Real readings move in 1-cm steps and jump at refills, so a "
+              "straight line is already about as good as a curve. Lagrange stays close to it; Newton's "
+              "Forward is a bit worse because all its points are on one side.")
+
+    r.section("Table I3 - Real Tank 1: how many points to use? (30-min data)",
+              "Mean absolute error in cm when the polynomial uses more and more readings.",
+              table(["Points used", "Newton's Forward", "Lagrange", "Newton's Forward on centred points"],
+                    [[x["n_points"], f"{x['newton_forward_mae']:.3f}", f"{x['lagrange_mae']:.3f}",
+                      f"{x['newton_forward_centered_mae']:.3f}"] for x in pts]),
+              "Newton's Forward error grows quickly with more points: a high-degree polynomial swings away from "
+              "the data on the far side (Runge's phenomenon). The last two columns are identical: same points, "
+              "same polynomial, same answer.")
+
+    diff_rows = [[f"Δ^{k}y"] + [f"{v:.2f}" for v in row] + [""] * (len(ex["y_points"]) - len(row))
+                 for k, row in enumerate(ex["difference_table"])]
+    r.section(f"Worked example - level at {ex['at_clock']} during a refill",
+              f"Four real readings (5 min apart, so h = 5 min). Estimate the level at t = {ex['at_min']:g} min, "
+              "which lies between the first two readings, so p = (x - x0)/h = 0.5.\n\n"
+              + table(["Time", "t (min)", "Level y (cm)"],
+                      [[c, f"{x:.1f}", f"{yv:.2f}"] for c, x, yv in zip(ex["clocks"], ex["x_points"], ex["y_points"])],
+                      "lrr")
+              + "\n\n**Forward difference table:**\n\n"
+              + table(["Row"] + [f"y{i}" for i in range(len(ex["y_points"]))], diff_rows, "l" + "r" * len(ex["y_points"])),
+              table(["Method", "Estimate (cm)"],
+                    [["Newton's Forward", f"{ex['newton_forward']:.4f}"], ["Lagrange", f"{ex['lagrange']:.4f}"],
+                     ["Straight line", f"{ex['linear']:.4f}"]]),
+              "Newton: y = y0 + pΔy0 + p(p-1)/2!·Δ²y0 + p(p-1)(p-2)/3!·Δ³y0. Both methods agree, as they use the "
+              "same 4 points. This example can be checked by hand for the report.")
+
+    r.text("*Generated by `python -m backend.interpolation_tables --out docs/interpolation_results.md` "
+           "(add `--from-json` to reuse the saved tables instead of recomputing, ~1 min)*")
+    return r.render()
 
 
 def main(argv=None):
+    from .report_format import save, show
     ap = argparse.ArgumentParser()
     ap.add_argument("--csv", default=DATA_FILE)
-    ap.add_argument("--out", help="save the text report here")
+    ap.add_argument("--out", help="save the Markdown report here")
     ap.add_argument("--json", default=TABLES_JSON,
-                    help="save the tables as JSON for the API (takes ~1 min, so it is done once, offline)")
+                    help="where the tables are saved as JSON for the API")
+    ap.add_argument("--from-json", action="store_true",
+                    help="build the report from the saved JSON instead of recomputing (~1 min)")
     args = ap.parse_args(argv)
-    tables = all_tables(args.csv)
+    if args.from_json:
+        with open(args.json, encoding="utf-8") as fh:
+            tables = json.load(fh)
+    else:
+        tables = all_tables(args.csv)
+        with open(args.json, "w", encoding="utf-8") as fh:
+            json.dump(tables, fh, indent=1)
     text = report(tables)
-    print(text)
-    if args.out:
-        with open(args.out, "w", encoding="utf-8") as fh:
-            fh.write(text + "\n")
-    with open(args.json, "w", encoding="utf-8") as fh:
-        json.dump(tables, fh, indent=1)
+    save(text, args.out)
+    show(text)
 
 
 if __name__ == "__main__":

@@ -124,42 +124,92 @@ def all_tables(model: TankModel = DEFAULT_MODEL) -> dict:
     }
 
 
-# ---------------------------------------------------------------- pretty print
-def _fmt(v, spec):
-    return "-" if v is None else format(v, spec)
+# ---------------------------------------------------------------- report
+def markdown_report(model: TankModel = DEFAULT_MODEL) -> str:
+    from .report_format import Report, table, num
+
+    integ = integration_error_table(model)
+    avg = average_level_error_table(model)
+    roots = root_error_table(model)
+    tols = tolerance_table(model)
+    h5 = next(r for r in integ if r["h_min"] == 5)
+    full = next(r for r in roots if r["event"].startswith("full (rising)"))
+
+    r = Report("Back End II - Error Tables (Simulated Tank)", f"""
+These tables test **Integration** (Trapezoidal, Simpson's 1/3) and **Root Finding** (Bisection,
+Newton-Raphson) on the **simulated tank**, where the exact answer is known from a formula. So every
+error below is the *true* error.
+
+**Simulated tank:** net flow q(t) = {model.amp:g}·sin(2πt/{model.period:g}) L/min (fills by day, drains by
+night), starts at {model.v0:g} L, size {model.capacity:g} L, "full" alert at {model.full_level:g} L,
+"low" alert at {model.low_level:g} L. Time t is in minutes from midnight; h is the step size.
+""")
+    r.summary([
+        f"**Simpson's 1/3 is far more accurate than Trapezoidal.** With readings every 5 min its error is "
+        f"{num(h5['simp_abs_error'])} L, against {num(h5['trap_abs_error'])} L for Trapezoidal.",
+        "**Halving the step:** Trapezoidal error drops ~4x (order 2), Simpson's ~16x (order 4), "
+        "exactly as theory says.",
+        f"**Tank becomes full at {full['exact_clock']}.** Bisection needed {full['bisection_iters']} iterations, "
+        f"Newton-Raphson only {full['newton_iters']}, for the same accuracy.",
+        "**Newton-Raphson barely needs more steps for tighter tolerance**, Bisection needs about 3-4 more "
+        "for every 10x tighter tolerance.",
+    ])
+
+    r.section(
+        "Table 1 - Water gained while filling (00:00-12:00)",
+        f"Integral of net flow from t = 0 to 720 min. **Exact answer = {model.exact_volume_change(0, 720):.6f} L.**",
+        table(["Step h (min)", "Intervals n", "Trapezoidal (L)", "Trap. error", "Trap. order",
+               "Simpson 1/3 (L)", "Simp. error", "Simp. order"],
+              [[x["h_min"], x["n"], f"{x['trapezoidal']:.6f}", num(x["trap_abs_error"]), num(x.get("trap_order"), 2),
+                "–" if x["simpson13"] is None else f"{x['simpson13']:.6f}", num(x["simp_abs_error"]),
+                num(x.get("simp_order"), 2)] for x in integ]),
+        "Error falls as h gets smaller, much faster for Simpson's. \"Order\" ~2 and ~4 confirm the theory. "
+        "Simpson's is blank for n = 3 because it needs an even number of intervals.")
+
+    r.section(
+        "Table 2 - Average volume (00:00-16:00)",
+        f"Average = (1/T)·∫V(t)dt over 0-960 min, from sampled volumes. "
+        f"**Exact answer = {model.exact_average_volume(0, 960):.6f} L.**",
+        table(["Step h (min)", "Intervals n", "Trapezoidal (L)", "Trap. error", "Simpson 1/3 (L)", "Simp. error"],
+              [[x["h_min"], x["n"], f"{x['trapezoidal']:.6f}", num(x["trap_abs_error"]),
+                f"{x['simpson13']:.6f}", num(x["simp_abs_error"])] for x in avg]),
+        "Same pattern as Table 1: Simpson's 1/3 is accurate even with few readings.")
+
+    r.section(
+        "Table 3 - When does the tank cross full / low? (tolerance 10⁻⁶ min)",
+        "IVT check first (sign change in an hourly scan), then both methods refine the time. "
+        "*Rising* = tank filling past the level, *falling* = draining past it.",
+        table(["Event", "Level (L)", "Exact time", "Exact (min)", "Bisection (min)", "Bis. iters", "Bis. error",
+               "Newton-R (min)", "NR iters", "NR error"],
+              [[x["event"], f"{x['target_L']:g}", x["exact_clock"], f"{x['exact_min']:.6f}",
+                f"{x['bisection_min']:.6f}", x["bisection_iters"], num(x["bisection_abs_error"]),
+                f"{x['newton_min']:.6f}", x["newton_iters"], num(x["newton_abs_error"])] for x in roots]),
+        "Both methods find every crossing. Newton-Raphson needs about 6x fewer iterations and is even "
+        "more accurate.")
+
+    r.section(
+        "Table 4 - Iterations needed vs tolerance",
+        f"First \"full\" crossing ({full['exact_clock']}), starting from a 60-min bracket.",
+        table(["Tolerance", "Bisection iters", "Bisection error", "Newton-R iters", "Newton-R error"],
+              [[f"{x['tol']:.0e}", x["bisection_iters"], num(x["bisection_abs_error"]),
+                x["newton_iters"], num(x["newton_abs_error"])] for x in tols]),
+        "Bisection halves the bracket each step (linear convergence), so iterations grow steadily. "
+        "Newton-Raphson converges quadratically: the number of correct digits roughly doubles each step.")
+
+    r.text("*Generated by `python -m backend.error_tables --out docs/error_tables.md`*")
+    return r.render()
 
 
-def print_tables(model: TankModel = DEFAULT_MODEL) -> None:
-    print("\nTABLE 1 - Volume gained 0-720 min (integral of net flow), exact =",
-          f"{model.exact_volume_change(0, 720):.6f} L")
-    print(f"{'h':>5} {'n':>4} | {'Trapezoidal':>14} {'abs err':>11} {'order':>6} | "
-          f"{'Simpson 1/3':>14} {'abs err':>11} {'order':>6}")
-    for r in integration_error_table(model):
-        print(f"{r['h_min']:>5} {r['n']:>4} | {r['trapezoidal']:>14.6f} {r['trap_abs_error']:>11.3e} "
-              f"{_fmt(r.get('trap_order'), '6.2f'):>6} | {_fmt(r['simpson13'], '14.6f'):>14} "
-              f"{_fmt(r['simp_abs_error'], '11.3e'):>11} {_fmt(r.get('simp_order'), '6.2f'):>6}")
-
-    print("\nTABLE 2 - Average volume 0-960 min (00:00-16:00), exact =",
-          f"{model.exact_average_volume(0, 960):.6f} L")
-    print(f"{'h':>5} {'n':>4} | {'Trapezoidal':>14} {'abs err':>11} | {'Simpson 1/3':>14} {'abs err':>11}")
-    for r in average_level_error_table(model):
-        print(f"{r['h_min']:>5} {r['n']:>4} | {r['trapezoidal']:>14.6f} {r['trap_abs_error']:>11.3e} | "
-              f"{r['simpson13']:>14.6f} {r['simp_abs_error']:>11.3e}")
-
-    print("\nTABLE 3 - When does the tank cross full / low? (tol = 1e-6 min)")
-    print(f"{'event':<16} {'exact':>12} {'clock':>6} | {'Bisection':>12} {'it':>3} {'abs err':>10} | "
-          f"{'Newton-R':>12} {'it':>3} {'abs err':>10}")
-    for r in root_error_table(model):
-        print(f"{r['event']:<16} {r['exact_min']:>12.6f} {r['exact_clock']:>6} | "
-              f"{r['bisection_min']:>12.6f} {r['bisection_iters']:>3} {r['bisection_abs_error']:>10.2e} | "
-              f"{r['newton_min']:>12.6f} {r['newton_iters']:>3} {r['newton_abs_error']:>10.2e}")
-
-    print("\nTABLE 4 - Iterations vs tolerance (first 'full' crossing, 60-min bracket)")
-    print(f"{'tol':>8} | {'Bisection it':>12} {'abs err':>10} | {'Newton it':>9} {'abs err':>10}")
-    for r in tolerance_table(model):
-        print(f"{r['tol']:>8.0e} | {r['bisection_iters']:>12} {r['bisection_abs_error']:>10.2e} | "
-              f"{r['newton_iters']:>9} {r['newton_abs_error']:>10.2e}")
+def main(argv=None):
+    import argparse
+    from .report_format import save, show
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", help="save the Markdown report here")
+    args = ap.parse_args(argv)
+    text = markdown_report()
+    save(text, args.out)
+    show(text)
 
 
 if __name__ == "__main__":
-    print_tables()
+    main()

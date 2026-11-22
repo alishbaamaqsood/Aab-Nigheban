@@ -15,7 +15,7 @@ Input (agreed team format), CSV columns:
 
 Run:
     python -m backend.real_data data/tank1_clean.csv --raw data/tank1_raw.csv \
-        --full 60 --low 15 --out docs/real_data_results.txt
+        --full 60.3 --low 14.7 --interp lagrange --out docs/real_data_results.md
 """
 
 import argparse
@@ -172,67 +172,122 @@ def analyse(time, level, full_level: float, low_level: float | None = None, tol:
 
 
 # ---------------------------------------------------------------- report
-def report(result: dict, daily: list[dict]) -> str:
-    out = []
-    p = out.append
-    p("REAL DATA - Mendeley Tank 1 (Back End II)")
-    p(f"Continuous segments: {result['segments']}, hours covered: {result['hours_covered']:.1f}")
+def _event_stats(evs, method="bisection"):
+    diffs = [abs(e[method]["diff_from_reading_min"]) for e in evs if e[method]["diff_from_reading_min"] is not None]
+    iters = [e[method]["iterations"] for e in evs]
+    return (float(np.mean(diffs)) if diffs else None, float(np.max(diffs)) if diffs else None,
+            float(np.mean(iters)) if iters else None)
+
+
+def report(result: dict, daily: list[dict], curve_result: dict | None = None, curve_name: str = "") -> str:
+    """Markdown report. curve_result: same analysis on an interpolated curve, shown as a comparison."""
+    from .report_format import Report, table, num
+
     a = result["average_level"]
-    p(f"Overall average level: Trapezoidal {a['trapezoidal']:.4f} cm | Simpson's 1/3 {a['simpson13']:.4f} cm")
+    fill, low = result["fill_events"], result.get("low_events", [])
+    f_mean, f_max, _ = _event_stats(fill)
+    l_mean, l_max, _ = _event_stats(low) if low else (None, None, None)
+    _, _, b_it = _event_stats(fill)
+    _, _, n_it = _event_stats(fill, "newton_raphson")
+    r = Report("Back End II - Results on Real Tank 1 Data", f"""
+Integration and Root Finding run on the **real Mendeley Tank 1 readings** (14 Feb - 3 Apr 2018),
+after cleaning (`backend/data_cleaning.py`): water level = 88 - sensor distance (cm), one reading
+every 5 minutes. The data has {result['segments']} continuous pieces ({result['hours_covered']:.0f} hours in total);
+long gaps are skipped, never guessed.
 
-    p("\nTABLE R1 - Daily average water level (cm)")
-    p(f"{'day':<12} {'hours':>6} | {'Trapezoidal':>12} {'Simpson 1/3':>12} {'|diff|':>10}")
-    for r in daily:
-        p(f"{str(r['day']):<12} {r['hours_covered']:>6.1f} | {r['trapezoidal']:>12.4f} {r['simpson13']:>12.4f} "
-          f"{r['difference']:>10.2e}")
+- **Full** = level rising past **{result['full_level']:g} cm**, **Low** = level falling past
+  **{result.get('low_level', '-')} cm**. These sit *between* the sensor's 1-cm steps; a threshold equal to a
+  reading would make the level sit *on* it for hours, so the crossing time would not be defined.
+- **Predicted** time = Bisection / Newton-Raphson on the 5-min readings (straight lines between them).
+- **Actual** time = the raw sensor reading (about every 40 s) that really crossed the level.
+""")
+    r.summary([
+        f"**Average water level** over all data: {a['trapezoidal']:.2f} cm (Trapezoidal) vs "
+        f"{a['simpson13']:.2f} cm (Simpson's 1/3). The two rules agree to within 0.01 cm.",
+        f"**Tank became full {len(fill)} times.** Predicted times were on average **{f_mean:.1f} min** from "
+        f"the actual reading (worst {f_max:.1f} min).",
+        (f"**Tank became low {len(low)} times.** Average difference **{l_mean:.1f} min** (worst {l_max:.1f} min)."
+         if low else "No low events checked."),
+        f"**Bisection took about {b_it:.0f} iterations per event, Newton-Raphson about {n_it:.0f}**, "
+        "and both gave the same time.",
+    ])
 
-    for key, title, lvl in (("fill_events", "TANK FULL (level rising past", "full_level"),
-                            ("low_events", "TANK LOW (level falling past", "low_level")):
-        if key not in result:
-            continue
-        evs = result[key]
-        p(f"\nTABLE R{2 if key == 'fill_events' else 3} - {title} {result[lvl]} cm): {len(evs)} events")
-        p(f"{'actual (raw reading)':<20} | {'Bisection':<19} {'it':>3} {'diff(min)':>9} | "
-          f"{'Newton-Raphson':<19} {'it':>3} {'diff(min)':>9}")
-        for e in evs:
+    def events_table(evs):
+        rows = []
+        for i, e in enumerate(evs, 1):
             b, n = e["bisection"], e["newton_raphson"]
-            dfmt = lambda v: "-" if v is None else f"{v:9.2f}"
-            p(f"{str(e['actual_clock']):<20} | {str(b['clock']):<19} {b['iterations']:>3} {dfmt(b['diff_from_reading_min']):>9} | "
-              f"{str(n['clock']):<19} {n['iterations']:>3} {dfmt(n['diff_from_reading_min']):>9}")
-        diffs = [abs(e["bisection"]["diff_from_reading_min"]) for e in evs
-                 if e["bisection"]["diff_from_reading_min"] is not None]
-        if diffs:
-            p(f"mean |predicted - actual| = {np.mean(diffs):.2f} min, max = {np.max(diffs):.2f} min")
-    p("\ndiff = actual raw reading time - predicted time (minutes).")
-    return "\n".join(out)
+            d = b["diff_from_reading_min"]
+            rows.append([i, e["actual_clock"], b["clock"], b["iterations"], n["clock"], n["iterations"],
+                         "-" if d is None else f"{d:+.2f}"])
+        return table(["#", "Actual (raw reading)", "Bisection", "Bis. iters", "Newton-Raphson", "NR iters",
+                      "Actual - predicted (min)"], rows, "lllrlrr")
+
+    r.section(f"Table R1 - When did the tank become FULL? ({len(fill)} events)",
+              f"Level rising past {result['full_level']:g} cm.", events_table(fill),
+              "Predictions are within a few minutes of the real sensor readings. Small differences come from "
+              "5-min averaging and sensor jitter, not from the methods.")
+    if low:
+        r.section(f"Table R2 - When did the tank become LOW? ({len(low)} events)",
+                  f"Level falling past {result['low_level']} cm.", events_table(low),
+                  "Same accuracy for draining. Negative = the raw sensor crossed a little *before* the prediction.")
+
+    r.section("Table R3 - Average water level per day",
+              "Average = (1/T) * integral of level dt, for each day with at least 90% of the day covered (cm).",
+              table(["Day", "Hours of data", "Trapezoidal (cm)", "Simpson 1/3 (cm)", "Difference (cm)"],
+                    [[x["day"], f"{x['hours_covered']:.1f}", f"{x['trapezoidal']:.2f}", f"{x['simpson13']:.2f}",
+                      num(x["difference"])] for x in daily]),
+              "On 5-min real data both rules give practically the same daily average, so either can be used. "
+              "Simpson's advantage shows on smooth curves with fewer readings (see error_tables.md).")
+
+    if curve_result is not None:
+        cf, cl = curve_result["fill_events"], curve_result.get("low_events", [])
+        rows = []
+        for label, base_ev, cur_ev in (("Full", fill, cf), ("Low", low, cl)):
+            if not base_ev:
+                continue
+            bm, _, _ = _event_stats(base_ev)
+            cm, _, _ = _event_stats(cur_ev)
+            _, _, b_nr = _event_stats(base_ev, "newton_raphson")
+            _, _, c_nr = _event_stats(cur_ev, "newton_raphson")
+            rows.append([label, f"{bm:.2f}", f"{cm:.2f}", f"{b_nr:.1f}", f"{c_nr:.1f}"])
+        r.section(f"Table R4 - Straight lines vs {curve_name} curve between readings",
+                  f"Same events, but root finding uses a smooth {curve_name} curve (4 points) between the 5-min "
+                  "readings instead of straight lines.",
+                  table(["Event", "Mean diff, straight (min)", f"Mean diff, {curve_name} (min)",
+                         "Newton iters, straight", f"Newton iters, {curve_name}"], rows),
+                  "Accuracy is about the same. On straight lines Newton-Raphson lands on the root in its first "
+                  "step (the line *is* its own tangent) and the second step only confirms it; on a curve it "
+                  "needs a few real iterations, as in theory.")
+
+    r.text("*Generated by `python -m backend.real_data data/tank1_clean.csv --raw data/tank1_raw.csv "
+           "--full 60.3 --low 14.7 --interp lagrange --out docs/real_data_results.md`*")
+    return r.render()
 
 
 def main(argv=None):
+    from .report_format import save, show
     ap = argparse.ArgumentParser(description="Back End II analysis on cleaned Tank 1 data")
     ap.add_argument("csv", help="cleaned 5-min CSV (time,level[,timestamp])")
     ap.add_argument("--raw", help="raw readings CSV (time,level) for actual crossing times")
     ap.add_argument("--full", type=float, required=True, help="full threshold, cm")
     ap.add_argument("--low", type=float, help="low threshold, cm")
-    ap.add_argument("--out", help="save the report to this file")
+    ap.add_argument("--out", help="save the Markdown report to this file")
     ap.add_argument("--interp", choices=["newton_forward", "lagrange"],
-                    help="use an interpolated level curve (4 points) instead of straight lines")
+                    help="also compare with an interpolated level curve (4 points)")
     args = ap.parse_args(argv)
 
     t, y = load_cleaned_csv(args.csv)
     t0 = read_start_time(args.csv)
     raw = load_cleaned_csv(args.raw) if args.raw else None
-    level_fn = None
+    result = analyse(t, y, args.full, args.low, raw=raw, t0=t0)
+    curve_result = None
     if args.interp:
         from .interpolation import make_level_function
-        level_fn = make_level_function(t, y, args.interp, 4)
-    result = analyse(t, y, args.full, args.low, raw=raw, t0=t0, level_fn=level_fn)
-    text = report(result, daily_averages(t, y, t0))
-    if args.interp:
-        text = f"Level curve between readings: {args.interp} (4 points)\n" + text
-    print(text)
-    if args.out:
-        with open(args.out, "w", encoding="utf-8") as fh:
-            fh.write(text + "\n")
+        curve_result = analyse(t, y, args.full, args.low, raw=raw, t0=t0,
+                               level_fn=make_level_function(t, y, args.interp, 4))
+    text = report(result, daily_averages(t, y, t0), curve_result, (args.interp or "").replace("_", " ").title())
+    save(text, args.out)
+    show(text)
 
 
 if __name__ == "__main__":
