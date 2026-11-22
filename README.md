@@ -1,4 +1,4 @@
-# AquaGuard - NA PROJECT
+# AquaGuard - Predicting Water-Tank Level and Preventing Overflow using Numerical Methods with AI-Assisted Demand Forecasting
 
 **Smart water-tank monitoring with numerical methods and AI** – a Numerical Computing semester project.
 
