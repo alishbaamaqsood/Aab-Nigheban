@@ -1,0 +1,10 @@
+{
+  "description": "Explore water-tank levels, simulate inflow and outflow, predict overflow or empty times, and learn numerical forecasting methods through interactive visualizations.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

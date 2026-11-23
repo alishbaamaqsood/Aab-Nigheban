@@ -45,3 +45,8 @@ def test_api_root():
     body = r.json()
     assert body["count"] == 2
     assert body["crossings"][0]["bisection"]["clock"] == "09:13"
+
+
+def test_root_redirects_to_docs():
+    r = client.get("/", follow_redirects=False)
+    assert r.status_code in (302, 307) and r.headers["location"] == "/docs"
