@@ -1,5 +1,5 @@
-# Backend deployment only: the frontend is a separate Vercel project (root directory: frontend)
-frontend/
+# Applies to EVERY Vercel project built from this repo (backend at the root and the
+# frontend with root directory "frontend"), so never ignore frontend/ here.
 tests/
 docs/
 scripts/
