@@ -55,16 +55,6 @@ or low, estimates the level between readings, and forecasts the level up to 6 ho
 
 ---
 
-## Team
-
-| Module | Responsible |
-|---|---|
-| Back End I: Real Data, Interpolation & AI | Fiza Khan (team lead) |
-| Back End II: Simulation, Integration & Root Finding | Alishba Maqsood Alam |
-| Front End: Dashboard & Visualization | M. Abubakar Afzal |
-
----
-
 ## Key results
 
 | Topic | Result | Report |

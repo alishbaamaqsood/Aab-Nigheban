@@ -1,5 +1,5 @@
 """
-Real-data analysis  (Back End II - Alishba)
+Real-data analysis  (Back End II)
 
 Runs integration + root finding on cleaned Tank 1 readings:
   * daily average water level (Trapezoidal vs Simpson's 1/3)
@@ -205,7 +205,7 @@ def analyse(time, level, full_level: float, low_level: float | None = None, tol:
     Full Back End II analysis on real readings.
     raw:       optional (time, level) of the un-averaged sensor readings, used as the
                "actual" crossing time. Without it the 5-min readings are used.
-    level_fn:  optional continuous curve (e.g. Fiza's interpolation); default is
+    level_fn:  optional continuous curve (e.g. from the interpolation module); default is
                piecewise-linear between readings.
     """
     segments = split_segments(time, level)

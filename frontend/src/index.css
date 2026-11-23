@@ -4157,3 +4157,20 @@ tbody tr:hover {
     transform: none;
   }
 }
+
+/* Home hero, academic version: smaller slogan, methods line, team line */
+.hero h2.hero-slogan {
+  font-size: 22px;
+  margin: 6px 0 12px;
+  color: var(--muted);
+}
+.hero .hero-description {
+  font-size: 14px;
+  color: var(--text);
+  max-width: 470px;
+}
+.hero-team {
+  margin-top: 12px;
+  font-size: 11px;
+  color: var(--muted);
+}

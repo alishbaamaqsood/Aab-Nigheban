@@ -1,5 +1,5 @@
 """
-Tank simulator  (Back End II - Alishba)
+Tank simulator  (Back End II)
 
 Generates synthetic tank data from a closed-form formula, so the EXACT answer
 is known and every numerical method's true error can be measured.

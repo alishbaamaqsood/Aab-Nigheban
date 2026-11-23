@@ -1,5 +1,5 @@
 """
-Inflow / outflow tank model  (Back End II - Alishba)
+Inflow / outflow tank model  (Back End II)
 
 The project problem, in one line:
     "Estimate the changing water level from inflow and outflow rates, then

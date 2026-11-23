@@ -31,7 +31,7 @@ export default function WaterBackground() {
       r: rand(1, 4.2),
       speed: rand(0.15, 0.55),
       phase: rand(0, Math.PI * 2),
-      alpha: rand(0.15, 0.5),
+      alpha: rand(0.08, 0.28),
       vx: 0,
     });
 
@@ -45,7 +45,8 @@ export default function WaterBackground() {
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = Math.round(Math.min(90, (w * h) / 9000));
+      // few, faint bubbles: background only, it should not pull attention from the content
+      const count = Math.round(Math.min(40, (w * h) / 20000));
       bubbles = Array.from({ length: count }, () => newBubble());
     }
 

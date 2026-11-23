@@ -1,10 +1,10 @@
 """
-Numerical integration  (Back End II - Alishba)
+Numerical integration  (Back End II)
 
 Methods: Trapezoidal rule, Simpson's 1/3 rule.
 
 All functions take plain lists / numpy arrays, so the same code runs on
-simulated data and on Fiza's cleaned real data.
+simulated data and on the cleaned real data.
 
 Uses in AquaGuard
 -----------------

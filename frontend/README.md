@@ -19,8 +19,6 @@ The real replay uses 12,464 valid rows from the supplied cleaned CSV; event reco
 
 Forecasts in mock mode are illustrative, not trained-model inference. The forecast envelope is a ±2 cm visual guide, not a statistical confidence interval. Model validation/test benchmarks are imported from the attached project's `forecast_model.json`.
 
-## Team
+## Dataset
 
-Fiza Khan (team lead), Alishba Maqsood Alam, M. Abubakar Afzal.
-
-Dataset: https://data.mendeley.com/datasets/s6tt6j22p9/2
+https://data.mendeley.com/datasets/s6tt6j22p9/2
