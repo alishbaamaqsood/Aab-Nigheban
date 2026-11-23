@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 // Interactive water background for the Home hero.
 // - Bubbles rise slowly and wobble.
 // - Moving the mouse pushes nearby bubbles away and leaves soft ripples.
-// - Clicking makes a splash (droplets + a bigger ripple).
+// (No click effect: clicks in the hero are for its buttons.)
 // The canvas ignores pointer events itself; it listens on the parent section, so buttons stay clickable.
 // With "reduce motion" switched on in the OS, it draws one still frame.
 export default function WaterBackground() {
@@ -21,7 +21,6 @@ export default function WaterBackground() {
       lastRipple = 0;
     const mouse = { x: -9999, y: -9999, inside: false };
     const ripples = [];
-    const drops = [];
     let bubbles = [];
 
     const rand = (a, b) => a + Math.random() * (b - a);
@@ -94,22 +93,6 @@ export default function WaterBackground() {
         ctx.stroke();
       }
 
-      for (let i = drops.length - 1; i >= 0; i--) {
-        const d = drops[i];
-        d.x += d.vx;
-        d.y += d.vy;
-        d.vy += 0.18;
-        d.life -= 1;
-        if (d.life <= 0) {
-          drops.splice(i, 1);
-          continue;
-        }
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(118, 220, 252, ${Math.min(1, d.life / 30)})`;
-        ctx.fill();
-      }
-
       if (!reduce) raf = requestAnimationFrame(draw);
     }
 
@@ -136,17 +119,6 @@ export default function WaterBackground() {
       host.style.setProperty("--mx", "0");
       host.style.setProperty("--my", "0");
     }
-    function onClick(e) {
-      if (reduce) return;
-      const p = local(e);
-      ripples.push({ x: p.x, y: p.y, r: 6, speed: 3, alpha: 0.6, width: 2 });
-      ripples.push({ x: p.x, y: p.y, r: 2, speed: 1.8, alpha: 0.45, width: 1 });
-      for (let i = 0; i < 16; i++) {
-        const a = rand(-Math.PI * 0.95, -Math.PI * 0.05);
-        const s = rand(2, 6);
-        drops.push({ x: p.x, y: p.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: rand(1.2, 3), life: rand(30, 55) });
-      }
-    }
 
     resize();
     // resize on the next frame, and only when the size really changed (avoids a ResizeObserver loop)
@@ -161,7 +133,6 @@ export default function WaterBackground() {
     ro.observe(host);
     host.addEventListener("mousemove", onMove);
     host.addEventListener("mouseleave", onLeave);
-    host.addEventListener("click", onClick);
     raf = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(raf);
@@ -169,7 +140,6 @@ export default function WaterBackground() {
       ro.disconnect();
       host.removeEventListener("mousemove", onMove);
       host.removeEventListener("mouseleave", onLeave);
-      host.removeEventListener("click", onClick);
     };
   }, []);
 
