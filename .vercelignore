@@ -1,0 +1,10 @@
+# Backend deployment only: the frontend is a separate Vercel project (root directory: frontend)
+frontend/
+tests/
+docs/
+scripts/
+data/*.xlsx
+data/*.zip
+data/tank1_raw.csv
+**/__pycache__/
+.pytest_cache/
