@@ -356,7 +356,7 @@ export function Tank({
       {hero && (
         <div className="tank-caption">
           <span className="status-dot" />
-          <span>DIGITAL TWIN</span>
+          <span>SIMULATED TANK</span>
           <b>
             {fmt(level)} / {fmt(capacity)} {unit}
           </b>

@@ -40,6 +40,7 @@ import {
   ErrorCard,
   PanelTitle,
   LinkButton,
+  clock,
 } from "./components";
 import Simulator from "./Simulator";
 import Replay from "./Replay";
@@ -118,7 +119,7 @@ function Home({ data, real, models, navigate }) {
             className="project-tag"
           >
             <span className="status-dot" />
-            NUMERICAL COMPUTING, REAL-WORLD IMPACT
+            NUMERICAL ANALYSIS · SEMESTER PROJECT
             <span className="tag-line" />
           </motion.div>
           <motion.h1
@@ -132,6 +133,7 @@ function Home({ data, real, models, navigate }) {
             آب نگہبان
           </motion.h1>
           <motion.h2
+            className="hero-slogan"
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
@@ -139,9 +141,8 @@ function Home({ data, real, models, navigate }) {
             Every drop. Under control.
           </motion.h2>
           <p className="hero-description">
-            Predicting water-tank level and preventing overflow
-            <br className="desktop-break" /> with numerical methods and AI. From changing flows
-            <br className="desktop-break" /> to timely decisions — see the science in action.
+            Predicting Water-Tank Level and Preventing Overflow using Numerical Methods with
+            AI-Assisted Demand Forecasting
           </p>
           <div className="hero-actions">
             <button className="btn primary" onClick={() => navigate("Tank Simulator")}>
@@ -155,33 +156,26 @@ function Home({ data, real, models, navigate }) {
             </button>
           </div>
           <div className="hero-trust">
-            <span>
-              <ShieldCheck size={13} />
-              Numerically verified
-            </span>
-            <span className="tiny-divider" />
-            <span>
-              <Database size={13} />
-              Real-world dataset
-            </span>
-            <span className="tiny-divider" />
-            <span>
-              <Cpu size={13} />
-              AI-powered
-            </span>
+            {["Integration", "IVT", "Root Finding", "Interpolation", "k-NN"].map((m, i) => (
+              <span key={m} style={{ display: "contents" }}>
+                {i > 0 && <span className="tiny-divider" />}
+                <span>{m}</span>
+              </span>
+            ))}
           </div>
-          <p className="hero-hint">Move your mouse over the water - click to make a splash</p>
+          <p className="hero-team">Fiza Khan · Alishba Maqsood Alam · M. Abubakar Afzal</p>
         </div>
         <div className="hero-visual">
           <div className="visual-top">
             <span>
-              <span className="status-dot green-dot" />
-              SYSTEM OVERVIEW
+              <span className="status-dot" />
+              SIMULATED EXAMPLE · {clock(data.time[snapshot])}
             </span>
-            <Chip tone="green">
-              <ShieldCheck size={11} />
-              Monitoring active
-            </Chip>
+            {data.summary.first_overflow && data.summary.first_overflow.time_min > data.time[snapshot] && (
+              <Chip tone="amber">
+                Overflow in {Math.round(data.summary.first_overflow.time_min - data.time[snapshot])} min
+              </Chip>
+            )}
           </div>
           <Tank
             hero
@@ -191,15 +185,6 @@ function Home({ data, real, models, navigate }) {
             inflow={data.inflow[snapshot]}
             outflow={data.outflow[snapshot]}
           />
-          <div className="prediction-floating">
-            <div className="prediction-icon">
-              <Sparkles size={16} />
-            </div>
-            <div>
-              <strong>A little foresight. A lot less waste.</strong>
-              <p>Predicting the next drop, not just measuring it.</p>
-            </div>
-          </div>
         </div>
       </section>
       <div className="problem-strip">
