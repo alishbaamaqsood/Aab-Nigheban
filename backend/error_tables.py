@@ -1,5 +1,5 @@
 """
-Error tables  (Back End II - Alishba)
+Error tables  (Back End II)
 
 Every table compares a numerical answer with the EXACT answer from the
 simulator, so the errors here are true errors (not estimates).

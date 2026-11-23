@@ -163,7 +163,6 @@ function Home({ data, real, models, navigate }) {
               </span>
             ))}
           </div>
-          <p className="hero-team">Fiza Khan · Alishba Maqsood Alam · M. Abubakar Afzal</p>
         </div>
         <div className="hero-visual">
           <div className="visual-top">

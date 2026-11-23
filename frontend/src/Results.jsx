@@ -214,30 +214,7 @@ export default function Results({ data, real, models }) {
           </button>
         </div>
       </Panel>
-      <div className="two-columns results-bottom">
-        <Panel className="team-panel">
-          <PanelTitle
-            icon={Users}
-            title="Meet the team"
-            sub="Built with curiosity. Backed by mathematics."
-          />
-          <div className="team-list">
-            {[
-              ["FK", "Fiza Khan", "Team lead · Numerical computing"],
-              ["AA", "Alishba Maqsood Alam", "Numerical computing"],
-              ["MA", "M. Abubakar Afzal", "Numerical computing"],
-            ].map(([initials, name, role], i) => (
-              <div className="team-member" key={name}>
-                <span className={`team-avatar avatar-${i}`}>{initials}</span>
-                <div>
-                  <strong>{name}</strong>
-                  <p>{role}</p>
-                </div>
-                {i === 0 && <Chip tone="blue">TEAM LEAD</Chip>}
-              </div>
-            ))}
-          </div>
-        </Panel>
+      <div className="results-bottom">
         <Panel className="dataset-panel">
           <PanelTitle icon={Database} title="Real data. Real responsibility." />
           <p>

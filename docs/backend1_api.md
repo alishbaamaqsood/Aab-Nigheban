@@ -11,7 +11,7 @@ Tests: `python -m pytest` · Tables for the report: `python -m backend.interpola
 - Default 4 points. On real data 2–4 points is best; more points make Newton's Forward swing (Runge's phenomenon).
 - Same points → same polynomial → same answer from both methods.
 
-## Endpoints (for Abubakar)
+## Endpoints (for the front end)
 | Method | Path | Body / query | Returns |
 |---|---|---|---|
 | POST | `/interpolate` | `{x_points, y_points, x: [...], method: "newton_forward"\|"lagrange"\|"both"}` | `newton_forward[]`, `lagrange[]`, `difference_table` |

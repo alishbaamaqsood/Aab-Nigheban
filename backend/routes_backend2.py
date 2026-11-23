@@ -1,7 +1,7 @@
 """
-FastAPI endpoints for Back End II (Alishba): simulation, integration, root finding.
+FastAPI endpoints for Back End II: simulation, integration, root finding.
 
-Mounted in backend/main.py. Fiza adds her router (/interpolate, /forecast)
+Mounted in backend/main.py. Back End I has its own router (/interpolate, /forecast)
 the same way, so the two parts never edit the same file.
 """
 

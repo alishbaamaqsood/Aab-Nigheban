@@ -1,5 +1,5 @@
 """
-IVT check + Root finding  (Back End II - Alishba)
+IVT check + Root finding  (Back End II)
 
 Question answered: "At exactly what time does the tank become full / low?"
 We solve  g(t) = level(t) - target = 0.
@@ -130,7 +130,7 @@ def newton_raphson(f, x0: float, df=None, tol: float = 1e-6, max_iter: int = 50,
 def data_to_function(time, level):
     """
     Turn sampled (time, level) readings into a continuous function.
-    Piecewise-linear by default; you can pass Fiza's interpolation function
+    Piecewise-linear by default; you can pass an interpolation function
     instead to find_crossing_times(..., level_fn=...).
     """
     t = np.asarray(time, dtype=float)
