@@ -17,6 +17,8 @@ long gaps are skipped, never guessed.
 - **Tank became full 9 times.** Predicted times were on average **1.4 min** from the actual reading (worst 2.9 min).
 - **Tank became low 9 times.** Average difference **1.9 min** (worst 3.6 min).
 - **Bisection took about 23 iterations per event, Newton-Raphson about 2**, and both gave the same time.
+- **Overflow (brim-full) 5 times, empty 1 time(s)**, found within 1.2 min on average of the raw readings (Table R5).
+- **Inflow and outflow from the level:** about 503 cm in and 437 cm out over 35 days; 15 refill days (Table R6).
 
 ## Table R1 - When did the tank become FULL? (9 events)
 
@@ -107,6 +109,65 @@ Same events, but root finding uses a smooth Lagrange curve (4 points) between th
 | Full  |                      1.45 |                      1.41 |                    2.0 |                    3.7 |
 | Low   |                      1.89 |                      1.93 |                    2.0 |                    4.0 |
 
-**What this shows:** Accuracy is about the same. On straight lines Newton-Raphson lands on the root in one step (the line *is* its own tangent); on a curve it needs a few real iterations, as in theory.
+**What this shows:** Accuracy is about the same. On straight lines Newton-Raphson lands on the root in its first step (the line *is* its own tangent) and the second step only confirms it; on a curve it needs a few real iterations, as in theory.
+
+## Table R5 - Overflow and empty on the real tank (5 + 1 events)
+
+The highest level the sensor can see is 69 cm (sensor 19 cm above the water), i.e. the tank is brim-full: **overflow** = level rising past **68.3 cm**. **Empty** = level falling past **0.7 cm** (the lowest level in the data).
+
+| # | Actual (raw reading) | Bisection           | Bis. iters | Newton-Raphson      | NR iters | Actual - predicted (min) |
+| - | -------------------- | ------------------- | ---------: | ------------------- | -------: | -----------------------: |
+| 1 | 2018-03-08 11:48:57  | 2018-03-08 11:49:00 |         23 | 2018-03-08 11:49:00 |        2 |                    -0.05 |
+| 2 | 2018-03-25 15:26:43  | 2018-03-25 15:26:43 |         23 | 2018-03-25 15:26:43 |        2 |                    +0.01 |
+| 3 | 2018-03-27 03:54:22  | 2018-03-27 03:57:22 |         23 | 2018-03-27 03:57:23 |        2 |                    -3.00 |
+| 4 | 2018-03-31 07:06:16  | 2018-03-31 07:06:20 |         23 | 2018-03-31 07:06:20 |        2 |                    -0.05 |
+| 5 | 2018-04-02 12:08:28  | 2018-04-02 12:09:00 |         23 | 2018-04-02 12:09:00 |        2 |                    -0.53 |
+| 6 | 2018-02-26 12:30:13  | 2018-02-26 12:34:00 |         23 | 2018-02-26 12:34:00 |        2 |                    -3.78 |
+
+**What this shows:** Rows 1-5 are overflow moments (the refill pump kept running at the brim), the rest empty moments. The same IVT + Bisection / Newton-Raphson steps find them within minutes of the raw readings.
+
+## Table R6 - Inflow and outflow per day (from the level)
+
+The dataset has only the level, so the flow is read from how fast the level changes: rate dh/dt by a central difference over 30 min; **inflow** = Trapezoidal integral of the rising part, **outflow** = of the falling part (cm of water). Net = inflow - outflow, which matches the change in level.
+
+| Day        | Hours | Inflow (cm) | Outflow (cm) | Net (cm) | Level change (cm) | Peak inflow (cm/min) | Refill day |
+| ---------- | ----: | ----------: | -----------: | -------: | ----------------: | -------------------: | ---------- |
+| 2018-02-19 |  23.5 |        14.5 |         11.7 |     +2.9 |              +2.5 |                 0.40 | yes        |
+| 2018-02-21 |  23.9 |         4.0 |         12.1 |     -8.1 |              -8.0 |                 0.07 |            |
+| 2018-02-22 |  23.9 |         2.5 |         10.5 |     -8.0 |              -8.0 |                 0.03 |            |
+| 2018-02-23 |  23.9 |         2.1 |         10.1 |     -8.0 |              -8.0 |                 0.03 |            |
+| 2018-02-24 |  23.9 |         1.7 |         12.6 |    -10.9 |             -11.0 |                 0.03 |            |
+| 2018-02-25 |  23.9 |         3.2 |         10.2 |     -7.0 |              -7.0 |                 0.03 |            |
+| 2018-02-26 |  23.9 |        17.5 |          9.5 |     +8.0 |              +8.0 |                 0.50 | yes        |
+| 2018-02-27 |  23.9 |         0.4 |          7.4 |     -7.0 |              -7.0 |                 0.03 |            |
+| 2018-02-28 |  23.9 |        52.0 |         10.0 |    +42.0 |             +42.0 |                 0.97 | yes        |
+| 2018-03-01 |  23.9 |         1.5 |          9.5 |     -8.0 |              -8.0 |                 0.03 |            |
+| 2018-03-02 |  23.5 |         0.3 |          8.3 |     -8.0 |              -8.0 |                 0.03 |            |
+| 2018-03-03 |  23.9 |        17.4 |         10.4 |     +7.0 |              +7.0 |                 0.53 | yes        |
+| 2018-03-04 |  23.9 |         0.6 |          9.6 |     -9.0 |              -9.0 |                 0.03 |            |
+| 2018-03-05 |  23.9 |         2.0 |         14.8 |    -12.8 |             -13.0 |                 0.07 |            |
+| 2018-03-06 |  23.9 |         3.2 |         15.0 |    -11.8 |             -12.0 |                 0.03 |            |
+| 2018-03-07 |  23.9 |        29.5 |         12.9 |    +16.6 |             +16.0 |                 0.52 | yes        |
+| 2018-03-08 |  23.9 |        56.2 |         14.2 |    +42.0 |             +42.0 |                 0.93 | yes        |
+| 2018-03-09 |  23.9 |         1.0 |         17.0 |    -16.0 |             -16.0 |                 0.03 |            |
+| 2018-03-10 |  23.9 |         1.1 |         14.1 |    -13.0 |             -13.0 |                 0.03 |            |
+| 2018-03-11 |  23.9 |         4.5 |          9.5 |     -5.0 |              -5.0 |                 0.17 |            |
+| 2018-03-14 |  22.4 |        32.6 |         16.9 |    +15.8 |             +16.0 |                 0.58 | yes        |
+| 2018-03-15 |  23.9 |        23.5 |         20.9 |     +2.7 |              +3.0 |                 0.47 | yes        |
+| 2018-03-16 |  23.9 |        55.8 |         15.3 |    +40.4 |             +40.0 |                 0.95 | yes        |
+| 2018-03-17 |  23.9 |         1.2 |         14.2 |    -13.0 |             -13.0 |                 0.03 |            |
+| 2018-03-18 |  23.9 |         2.0 |         14.0 |    -12.0 |             -12.0 |                 0.07 |            |
+| 2018-03-19 |  23.9 |        22.2 |          9.2 |    +13.0 |             +13.0 |                 0.53 | yes        |
+| 2018-03-20 |  23.9 |         0.8 |         17.8 |    -17.0 |             -17.0 |                 0.03 |            |
+| 2018-03-21 |  23.2 |         0.0 |          7.0 |     -7.0 |              -7.0 |                 0.00 |            |
+| 2018-03-23 |  23.9 |        17.2 |         13.2 |     +4.0 |              +4.0 |                 0.53 | yes        |
+| 2018-03-24 |  23.9 |         0.8 |         11.8 |    -11.0 |             -11.0 |                 0.03 |            |
+| 2018-03-25 |  23.9 |        66.0 |          8.0 |    +58.0 |             +58.0 |                 0.97 | yes        |
+| 2018-03-26 |  23.9 |        15.5 |         44.1 |    -28.7 |             -28.0 |                 0.25 | yes        |
+| 2018-03-27 |  23.9 |        37.0 |         12.3 |    +24.7 |             +24.5 |                 1.00 | yes        |
+| 2018-03-28 |  23.9 |         0.2 |          2.2 |     -2.0 |              -2.0 |                 0.02 |            |
+| 2018-03-31 |  23.9 |        13.0 |          1.0 |    +12.0 |             +12.0 |                 0.43 | yes        |
+
+**What this shows:** Over these days about 503 cm of water came in and 437 cm went out. 15 days had a refill (inflow of 10 cm or more); on other days the tank only drains slowly (about 11.2 cm per day). This is the real-data version of inflow minus outflow.
 
 *Generated by `python -m backend.real_data data/tank1_clean.csv --raw data/tank1_raw.csv --full 60.3 --low 14.7 --interp lagrange --out docs/real_data_results.md`*

@@ -6,6 +6,18 @@ AquaGuard uses real readings from an ultrasonic sensor on a water tank (Mendeley
 14 Feb – 3 Apr 2018, ~89,000 readings). It works out how much water the tank holds, when it becomes full
 or low, estimates the level between readings, and forecasts the level up to 6 hours ahead.
 
+## The problem (given by our instructor)
+
+> **Predicting Water-Tank Level and Preventing Overflow** – Estimate the changing water level from inflow and
+> outflow rates, then identify when a tank may overflow or become empty.
+
+| Part of the problem | How AquaGuard answers it | Where |
+|---|---|---|
+| Estimate the changing level from **inflow and outflow rates** | V(t) = V0 + ∫(inflow − outflow) dt with **Trapezoidal** and **Simpson's 1/3**, checked against the exact level; on real data, inflow / outflow per day read from the level change | [scenario_results.md](docs/scenario_results.md), [real_data_results.md](docs/real_data_results.md) |
+| Identify when the tank may **overflow** or become **empty** | **IVT** check, then **Bisection** and **Newton-Raphson** solve V(t) = capacity and V(t) = 0; also how long it spills / stays dry | same reports, `POST /scenario` |
+| (extension) Level between readings | Newton's Forward and Lagrange interpolation | [interpolation_results.md](docs/interpolation_results.md) |
+| (extension) Warn before it happens | k-NN forecast up to 6 h ahead with a low-level alert | [forecast_results.md](docs/forecast_results.md) |
+
 > **Deadline:** 4 December · **Status:** back end complete · front end and deployment in progress
 
 ---
@@ -24,9 +36,10 @@ or low, estimates the level between readings, and forecasts the level up to 6 ho
 | | Integration | Trapezoidal and Simpson's 1/3: volume change and average level |
 | | Root finding | IVT check, Bisection and Newton-Raphson: when the tank becomes full / low |
 | | Error tables | Error, order of convergence, iterations vs tolerance |
-| | Real-data results | Full / low times on real data, compared with the actual sensor readings |
-| | API | `/simulate`, `/integrate`, `/root`, `/error-tables`, `/real-data` |
-| Quality | Tests | 52 automated tests (`pytest`), plus a cross-check of every method against SciPy / scikit-learn (all passed) |
+| | **Inflow / outflow model** | Pump inflow + household outflow → level by Trapezoidal / Simpson's 1/3 (vs exact) → overflow and empty times by IVT + Bisection / Newton-Raphson, with spilled water and unmet demand |
+| | Real-data results | Full / low and overflow (brim) / empty times on real data vs the actual sensor readings; daily inflow / outflow from the level |
+| | API | `/scenario`, `/simulate`, `/integrate`, `/root`, `/error-tables`, `/real-data` |
+| Quality | Tests | 61 automated tests (`pytest`), plus a cross-check of every method against SciPy / scikit-learn (all passed) |
 | | Reports | Readable result reports in [`docs/`](docs/README.md) |
 
 ### Left
@@ -58,6 +71,7 @@ or low, estimates the level between readings, and forecasts the level up to 6 ho
 |---|---|---|
 | Integration (simulated) | Simpson's 1/3 error **8.7×10⁻⁷ L** vs Trapezoidal **0.027 L** (5-min steps); orders 4 and 2, as theory says | [error_tables.md](docs/error_tables.md) |
 | Root finding (simulated) | Tank full at **09:13**; Newton-Raphson **4** iterations vs Bisection **26** | [error_tables.md](docs/error_tables.md) |
+| Inflow / outflow (the problem) | Example day: **overflow at 05:59** (721 L spilled until the pump stops at 06:30), **empty at 21:19**; Simpson's 1/3 level error **3×10⁻⁵ L** vs Trapezoidal **0.32 L** (5-min steps) | [scenario_results.md](docs/scenario_results.md) |
 | Root finding (real data) | 9 full and 9 low events; predicted times within **~1.5–2 min** of the real sensor readings | [real_data_results.md](docs/real_data_results.md) |
 | Interpolation | Rebuilding hidden 5-min readings from 10-min data: mean error **0.13 cm**; more than ~4 points makes Newton's Forward worse (Runge) | [interpolation_results.md](docs/interpolation_results.md) |
 | AI forecast | **k-NN (k = 320, median)** chosen; **25.7 %** lower error than the naive forecast on validation, **6.2 %** lower 6 h ahead on test; test accuracy **85.7 %** (within ±2 cm) | [forecast_results.md](docs/forecast_results.md) |
@@ -129,7 +143,8 @@ AquaGuard/
 │   ├── simulator.py            synthetic tank with exact answers
 │   ├── integration.py          Trapezoidal, Simpson's 1/3
 │   ├── root_finding.py         IVT, Bisection, Newton-Raphson
-│   ├── real_data.py            methods on real data + report
+│   ├── scenario.py             inflow / outflow → level, overflow & empty times (the problem)
+│   ├── real_data.py            methods on real data, daily inflow / outflow + report
 │   ├── error_tables.py         simulated-tank error tables
 │   ├── interpolation_tables.py interpolation error tables
 │   ├── forecast_tables.py      model comparison (chooses the best model)
@@ -165,6 +180,7 @@ Re-create the cleaned data (needs the 13 Mendeley `.xlsx` files in `data/`) and 
 
 ```bash
 python -m backend.data_cleaning
+python -m backend.scenario --out docs/scenario_results.md
 python -m backend.error_tables --out docs/error_tables.md
 python -m backend.real_data data/tank1_clean.csv --raw data/tank1_raw.csv --full 60.3 --low 14.7 --interp lagrange --out docs/real_data_results.md
 python -m backend.interpolation_tables --out docs/interpolation_results.md
@@ -185,7 +201,10 @@ python -m backend.train_model                                       # AI step 2:
 | POST | `/root` | IVT + Bisection & Newton-Raphson: when the level crosses a target |
 | GET | `/root/simulated` | Root-finding error tables |
 | GET | `/error-tables` | All simulated-tank tables |
-| GET | `/real-data` | Real Tank 1: daily averages, full / low events |
+| POST | `/scenario` | **Inflow & outflow → level, overflow and empty times** (the problem) |
+| GET | `/scenario/default` | Ready example scenario |
+| GET | `/scenario/error-table` | Level error vs step size |
+| GET | `/real-data` | Real Tank 1: daily averages, daily inflow / outflow, full / low and overflow / empty events |
 | POST | `/interpolate` | Newton's Forward & Lagrange on any points |
 | GET | `/interpolate/level?at=…` | Tank 1 level at any moment |
 | GET | `/interpolate/error-tables` | Interpolation error tables |
