@@ -9,3 +9,5 @@ node_modules/
 data/*.zip
 data/*.xlsx
 data/tank1_raw.csv
+.vercel
+.env*
