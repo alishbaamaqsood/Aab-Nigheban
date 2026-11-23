@@ -186,7 +186,11 @@ export default function Replay({ real }) {
     }),
   );
   const countdown = next ? next.bisection.time_min - time : null;
-  const flows = real.daily_flows.filter((d) => d.day <= currentClock.slice(0, 10)).slice(-7);
+  // Only complete days (90%+ of the day recorded) have totals; the first is 19 Feb.
+  // Before the replay reaches it, show the first 7 days instead of an empty chart.
+  const pastFlows = real.daily_flows.filter((d) => d.day <= currentClock.slice(0, 10)),
+    flowsAhead = pastFlows.length === 0,
+    flows = flowsAhead ? real.daily_flows.slice(0, 7) : pastFlows.slice(-7);
   return (
     <>
       <SectionTitle
@@ -461,7 +465,11 @@ export default function Replay({ real }) {
           <PanelTitle
             icon={Waves}
             title="Daily inflow vs outflow"
-            sub="Level changes in cm · most recent 7 days"
+            sub={
+              flowsAhead
+                ? `Level changes in cm · first 7 complete days (replay reaches ${real.daily_flows[0]?.day.slice(5)} soon)`
+                : "Level changes in cm · most recent 7 days"
+            }
           />
           <div style={{ height: 200 }}>
             <ResponsiveContainer>
