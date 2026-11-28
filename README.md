@@ -6,6 +6,17 @@ AquaGuard uses real readings from an ultrasonic sensor on a water tank (Mendeley
 14 Feb – 3 Apr 2018, ~89,000 readings). It works out how much water the tank holds, when it becomes full
 or low, estimates the level between readings, and forecasts the level up to 6 hours ahead.
 
+## Live demo
+
+| | Link |
+|---|---|
+| **Web app** (Aab Nigheban) | **https://aqua-guard-7be7.vercel.app** |
+| **Backend API** | **https://aqua-guard-omega.vercel.app** |
+| API docs (try every endpoint) | https://aqua-guard-omega.vercel.app/docs |
+
+Both are deployed on Vercel and update automatically when `main` changes. The first request after a
+quiet period can take 1–3 s while the free-plan server wakes up.
+
 ## The problem (given by our instructor)
 
 > **Predicting Water-Tank Level and Preventing Overflow** – Estimate the changing water level from inflow and
@@ -18,7 +29,7 @@ or low, estimates the level between readings, and forecasts the level up to 6 ho
 | (extension) Level between readings | Newton's Forward and Lagrange interpolation | [interpolation_results.md](docs/interpolation_results.md) |
 | (extension) Warn before it happens | k-NN forecast up to 6 h ahead with a low-level alert | [forecast_results.md](docs/forecast_results.md) |
 
-> **Deadline:** 4 December · **Status:** back end complete · front end and deployment in progress
+> **Deadline:** 4 December · **Status:** back end, front end and deployment complete · report, slides and viva prep left
 
 ---
 
@@ -39,19 +50,30 @@ or low, estimates the level between readings, and forecasts the level up to 6 ho
 | | **Inflow / outflow model** | Pump inflow + household outflow → level by Trapezoidal / Simpson's 1/3 (vs exact) → overflow and empty times by IVT + Bisection / Newton-Raphson, with spilled water and unmet demand |
 | | Real-data results | Full / low and overflow (brim) / empty times on real data vs the actual sensor readings; daily inflow / outflow from the level |
 | | API | `/scenario`, `/simulate`, `/integrate`, `/root`, `/error-tables`, `/real-data` |
-| Quality | Tests | 61 automated tests (`pytest`), plus a cross-check of every method against SciPy / scikit-learn (all passed) |
+| Front End: Dashboard & Visualization | Web app | React + Vite app with 6 pages (below), connected to the API |
+| | Deployment | Back end and front end on Vercel ([Live demo](#live-demo)) |
+| Quality | Tests | 62 automated tests (`pytest`), plus a cross-check of every method against SciPy / scikit-learn (all passed) |
 | | Reports | Readable result reports in [`docs/`](docs/README.md) |
 
 ### Left
 
-| Task | Module | Notes |
+| Task | Notes |
+|---|---|
+| Report, slides, viva prep | Tables and explanations are ready in [`docs/`](docs/README.md); the live web app can be used for the demo |
+| Confirm the `field1` meaning | We treat it as sensor-to-water distance (level = 88 − field1), based on the data pattern; see [Data notes](#data-notes) |
+
+---
+
+## Web app pages
+
+| Page | What it shows | Methods behind it |
 |---|---|---|
-| React + Tailwind dashboard | Front End | Layout, graphs (Recharts), alerts; endpoints are listed in [`docs/backend1_api.md`](docs/backend1_api.md) and [`docs/backend2_api.md`](docs/backend2_api.md) |
-| Animated tank replay | Front End | Replays the dataset (not a live sensor); use `/real-data` and `/interpolate/level` |
-| Connect front end to API | Front End | Axios calls to the FastAPI endpoints |
-| Deploy on Vercel | Front End | Back end needs only `numpy`, `fastapi`, `pydantic` at run time |
-| Report, slides, viva prep | Everyone | Tables and explanations are ready in [`docs/`](docs/README.md) |
-| Confirm the `field1` meaning | Back End I | We treat it as sensor-to-water distance (level = 88 − field1), based on the data pattern; see [Data notes](#data-notes) |
+| **Home** | The problem, the approach and the key numbers | – |
+| **Tank Simulator** | Set pump times / rates (inflow) and household use (outflow); see the level over 24 h and the exact overflow and empty times | Trapezoidal, Simpson's 1/3, IVT, Bisection, Newton-Raphson |
+| **Live Replay** | The real Tank 1 data replayed like a live tank: status, events found by root finding, daily inflow / outflow, alerts | Root finding, numerical differentiation, k-NN |
+| **Methods Lab** | Step-by-step views of integration, root finding and interpolation (error vs step size, bisection vs Newton, Runge's phenomenon) | All numerical methods |
+| **AI Forecast** | Level 30 min – 6 h ahead from the last 6 hours, compared with what really happened; model comparison | k-NN (+ Bisection for the low-level time) |
+| **Results** | All result tables, with CSV export | – |
 
 ---
 
@@ -113,8 +135,8 @@ ignores samples within 12 hours of it, so it can never "remember" the answer.
 | Data preparation (offline) | pandas, openpyxl |
 | Model comparison (offline) | scikit-learn (Random Forest, Gradient Boosting – for comparison only) |
 | Model storage | pickle (`models/knn_forecast.pkl`) |
-| Front end | React, Tailwind CSS, Recharts, Axios |
-| Deployment | Vercel |
+| Front end | React, Vite, Tailwind CSS, Recharts, Axios, Motion |
+| Deployment | Vercel (FastAPI serverless function + static Vite build) |
 | Testing | pytest |
 
 ---
@@ -123,6 +145,8 @@ ignores samples within 12 hours of it, so it can never "remember" the answer.
 
 ```
 AquaGuard/
+├── api/
+│   └── index.py                Vercel entry point (loads backend.main:app)
 ├── backend/
 │   ├── main.py                 FastAPI app (both routers)
 │   ├── routes_backend1.py      API: interpolation, forecast
@@ -146,8 +170,12 @@ AquaGuard/
 │   └── forecast_model.json         model comparison + chosen settings (AI step 1)
 ├── models/
 │   └── knn_forecast.pkl        trained k-NN forecast model (AI step 2, loaded by /forecast)
+├── frontend/                   React + Vite web app
+│   └── src/                    pages (Dashboard, Simulator, Replay, Methods, Forecast, Results),
+│                               api.js (all API calls), config.js (API address)
 ├── docs/                       result reports and API docs (start at docs/README.md)
 ├── tests/                      pytest tests
+├── vercel.json, .vercelignore  backend deployment settings
 └── requirements.txt
 ```
 
@@ -161,6 +189,17 @@ python -m uvicorn backend.main:app --reload
 ```
 
 Open **http://127.0.0.1:8000/docs** to try every endpoint in the browser.
+
+Web app (in a second terminal, needs Node.js):
+
+```bash
+cd frontend
+npm install
+npm run dev -- --port 5173 --host 127.0.0.1
+```
+
+Open **http://127.0.0.1:5173**. It calls the API at `http://127.0.0.1:8000` by default; set
+`VITE_API_BASE` to use another address (on Vercel it points to the deployed API).
 
 ```bash
 python -m pytest          # run all tests
@@ -202,6 +241,17 @@ python -m backend.train_model                                       # AI step 2:
 | GET | `/forecast/models` | Comparison of all forecast models |
 
 Full request / response details: [`docs/backend1_api.md`](docs/backend1_api.md), [`docs/backend2_api.md`](docs/backend2_api.md).
+
+---
+
+## Deployment (Vercel)
+
+| Project | Root directory | Framework | Notes |
+|---|---|---|---|
+| Backend API | `.` (repository root) | FastAPI | `api/index.py` loads the app; `vercel.json` bundles `backend/`, `data/`, `models/` |
+| Web app | `frontend` | Vite | Environment variable `VITE_API_BASE` = the backend URL (read at build time) |
+
+`.vercelignore` applies to both projects, so it must never ignore `frontend/`.
 
 ---
 
