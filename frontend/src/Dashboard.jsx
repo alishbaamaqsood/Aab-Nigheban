@@ -124,13 +124,11 @@ function Home({ data, real, models, navigate }) {
           </motion.div>
           <motion.h1
             className="project-name hero-ur-title"
-            lang="ur"
-            dir="rtl"
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
           >
-            آب نگہبان
+            Aab Nigheban
           </motion.h1>
           <motion.h2
             className="hero-slogan"
@@ -374,13 +372,13 @@ export default function Dashboard() {
     <div className="app-shell">
       <header className="navbar">
         <div className="nav-inner">
-          <button className="brand" onClick={() => navigate("Home")} aria-label="آب نگہبان home">
+          <button className="brand" onClick={() => navigate("Home")} aria-label="Aab Nigheban home">
             <span className="brand-mark">
               <Droplets size={23} fill="currentColor" strokeWidth={1.4} />
             </span>
             <span>
-              <span className="project-name" lang="ur" dir="rtl">
-                آب <span className="brand-guard">نگہبان</span>
+              <span className="project-name">
+                Aab <span className="brand-guard">Nigheban</span>
               </span>
               <small>WATER INTELLIGENCE</small>
             </span>
@@ -417,8 +415,8 @@ export default function Dashboard() {
                 API connected
               </Chip>
             )}
-            <span className="nav-avatar project-name" lang="ur" dir="rtl">
-              آب
+            <span className="nav-avatar project-name">
+              AN
             </span>
             <button
               className="mobile-menu"
@@ -459,8 +457,8 @@ export default function Dashboard() {
       <footer className="footer">
         <div>
           <Droplets size={15} />
-          <strong className="project-name" lang="ur" dir="rtl">
-            آب نگہبان
+          <strong className="project-name">
+            Aab Nigheban
           </strong>
           <span>Built on numbers. Designed to make a difference.</span>
         </div>

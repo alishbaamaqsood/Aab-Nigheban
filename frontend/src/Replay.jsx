@@ -150,7 +150,7 @@ export default function Replay({ real }) {
         osc.stop(audio.current.currentTime + 0.2);
       }
       if (sound && "Notification" in window && Notification.permission === "granted")
-        new Notification(`آب نگہبان · ${e.type}`, { body: `Tank event at ${e.actual_clock}` });
+        new Notification(`Aab Nigheban · ${e.type}`, { body: `Tank event at ${e.actual_clock}` });
     }
     previous.current = time;
   }, [time, events, sound]);

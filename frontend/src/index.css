@@ -1,6 +1,4 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700;750;800&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@500;600;700&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@700&display=swap");
 @import "tailwindcss";
 
 @theme {
@@ -225,9 +223,7 @@
   color: var(--blue);
 }
 .project-name {
-  font-family: "Noto Sans Arabic", sans-serif;
-  letter-spacing: normal !important;
-  line-height: 1.5;
+  letter-spacing: -0.2px;
 }
 .brand small {
   display: block;
@@ -3787,15 +3783,13 @@ tbody tr:hover {
   position: relative;
   z-index: 1;
 }
-/* Urdu title. A solid colour with a glowing shadow (no gradient text): gradient text is clipped
-   to the letter box, which cut off Urdu dots and the madd. The glow slowly breathes. */
+/* Roman Urdu title. A solid colour with a glowing shadow; the glow slowly breathes. */
 .hero h1.hero-ur-title {
   display: inline-block;
-  font-family: "Noto Naskh Arabic", "Noto Sans Arabic", serif;
-  font-size: 68px;
-  font-weight: 700;
-  line-height: 1.5;
-  letter-spacing: normal !important;
+  font-size: 72px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -2.5px;
   padding: 0.05em 0.05em 0.1em;
   margin: 0 0 4px;
   background: none;
@@ -3821,7 +3815,8 @@ tbody tr:hover {
 }
 @media (max-width: 900px) {
   .hero h1.hero-ur-title {
-    font-size: 44px;
+    font-size: 46px;
+    letter-spacing: -1.5px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -32,7 +32,7 @@ function download(name, rows) {
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" })),
     a = document.createElement("a");
   a.href = url;
-  a.download = `آب-نگہبان-${name}.csv`;
+  a.download = `Aab-Nigheban-${name}.csv`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
