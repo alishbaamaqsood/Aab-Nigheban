@@ -452,21 +452,6 @@ export default function Dashboard() {
               {page === "Methods Lab" && <Methods real={real} scenario={data} />}
               {page === "AI Forecast" && <Forecast models={models} real={real} />}
               {page === "Results" && <Results data={data} real={real} models={models} />}
-              {page !== "Home" && (
-                <div className="global-problem">
-                  <Waves size={15} />
-                  <span>
-                    Default at 00:00 · Inflow {data.inflow[0]} L/min · Outflow{" "}
-                    {data.outflow[0].toFixed(1)} L/min · Level {data.level_exact[0]} L · Overflow{" "}
-                    {data.summary.first_overflow?.clock || "none"} · Empty{" "}
-                    {data.summary.first_empty?.clock || "none"}
-                  </span>
-                  <button onClick={() => navigate("Tank Simulator")}>
-                    Test a scenario
-                    <ArrowUpRight size={13} />
-                  </button>
-                </div>
-              )}
             </motion.div>
           </AnimatePresence>
         )}

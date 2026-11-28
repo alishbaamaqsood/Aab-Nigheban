@@ -351,12 +351,6 @@
   background: var(--amber);
   box-shadow: 0 0 8px #e9af5233;
 }
-.red-dot {
-  background: var(--red);
-}
-.blue-dot {
-  background: var(--blue);
-}
 .hero {
   display: grid;
   grid-template-columns: 1.06fr 1fr;
@@ -397,9 +391,6 @@
   background: linear-gradient(100deg, #76dcfc, #35b7ed);
   background-clip: text;
   color: transparent;
-}
-.title-period {
-  color: var(--blue);
 }
 .hero h2 {
   font-size: 30px;
@@ -602,38 +593,6 @@
   color: var(--muted);
   font-weight: 500;
   margin-left: 15px;
-}
-.prediction-floating {
-  margin: 23px auto 22px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 1px solid var(--line);
-  padding: 12px 17px;
-  border-radius: 7px;
-  background: linear-gradient(110deg, #102d3829, #132238);
-  position: relative;
-  z-index: 2;
-}
-.prediction-icon {
-  width: 29px;
-  height: 29px;
-  background: #38bdf80f;
-  border-radius: 7px;
-  display: grid;
-  place-items: center;
-  color: var(--blue);
-}
-.prediction-floating strong {
-  display: block;
-  font-size: 9px;
-  font-weight: 550;
-  color: var(--text);
-}
-.prediction-floating p {
-  font-size: 8px;
-  margin-top: 3px;
-  color: var(--muted);
 }
 .wave {
   animation: wave 5s linear infinite;
@@ -1247,26 +1206,6 @@
   display: flex;
   align-items: center;
   gap: 12px;
-}
-.global-problem {
-  margin-top: 27px;
-  border-top: 1px solid var(--line);
-  padding: 20px 0 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--muted);
-}
-.global-problem span {
-  font-size: 9px;
-  color: var(--muted);
-  flex: 1;
-}
-.global-problem button {
-  display: flex;
-  gap: 5px;
-  align-items: center;
-  font-size: 9px;
 }
 .sim-grid {
   display: grid;
@@ -2258,72 +2197,6 @@ tbody tr:hover {
   font-size: 8px;
   color: var(--purple);
 }
-.forecast-bottom {
-  margin-top: 22px;
-}
-.leaderboard {
-  padding: 0 20px 16px;
-}
-.leader-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
-}
-.leader-row:last-child {
-  border: 0;
-}
-.rank {
-  color: var(--muted);
-  font-size: 9px;
-}
-.leader-model {
-  flex: 1;
-}
-.leader-model > span {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 9px;
-  color: var(--text-secondary);
-  margin-bottom: 9px;
-}
-.leader-model .chip {
-  font-size: 6px;
-  padding: 3px 5px;
-}
-.leader-bar {
-  height: 4px;
-  background: #1c2b3c;
-  border-radius: 3px;
-  overflow: hidden;
-}
-.leader-bar > span {
-  display: block;
-  height: 100%;
-  background: #49617d;
-  border-radius: 4px;
-  transform-origin: left;
-  animation: growBar 1s both;
-}
-.chosen .leader-bar > span {
-  background: var(--blue);
-  box-shadow: 0 0 8px #38bdf830;
-}
-.chosen .leader-model > span {
-  color: var(--blue);
-}
-.leader-row > strong {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-secondary);
-}
-.leader-row > strong > small {
-  font-size: 8px;
-  font-weight: 400;
-  color: var(--muted);
-}
 @keyframes growBar {
   from {
     transform: scaleX(0);
@@ -2372,53 +2245,6 @@ tbody tr:hover {
 }
 .results-bottom {
   margin-top: 23px;
-}
-.team-list {
-  padding: 0 23px 16px;
-}
-.team-member {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--line);
-}
-.team-member:last-child {
-  border: 0;
-}
-.team-avatar {
-  display: grid;
-  place-items: center;
-  width: 37px;
-  height: 37px;
-  border: 1px solid var(--blue-border);
-  border-radius: 50%;
-  background: #38bdf810;
-  color: var(--blue);
-  font-size: 11px;
-}
-.team-member strong {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--text);
-}
-.team-member p {
-  font-size: 8px;
-  margin-top: 4px;
-}
-.team-member > .chip {
-  margin-left: auto;
-  font-size: 6px;
-}
-.avatar-1 {
-  color: var(--purple);
-  border-color: var(--purple-border);
-  background: #a78bfa10;
-}
-.avatar-2 {
-  color: var(--green);
-  border-color: var(--green-border);
-  background: #34d39910;
 }
 .dataset-panel {
   padding-bottom: 22px;
@@ -2469,7 +2295,7 @@ tbody tr:hover {
   background: #ffffff;
   backdrop-filter: none;
 }
-[data-theme="light"] :is(.panel, .pipeline-card, .flow-pill, .prediction-floating) {
+[data-theme="light"] :is(.panel, .pipeline-card, .flow-pill) {
   background: var(--panel);
   border-color: var(--line);
   backdrop-filter: none;
@@ -2541,14 +2367,8 @@ tbody tr:hover {
 [data-theme="light"] .skeleton {
   background-image: linear-gradient(100deg, #e2e8f0 20%, #f1f5f9 45%, #e2e8f0 70%);
 }
-[data-theme="light"] :is(.leader-bar, .race-progress) {
+[data-theme="light"] .race-progress {
   background: #e2e8f0;
-}
-[data-theme="light"] .leader-bar > span {
-  background: #64748b;
-}
-[data-theme="light"] .chosen .leader-bar > span {
-  background: var(--blue);
 }
 [data-theme="light"] .tag-line,
 [data-theme="light"] .tiny-divider {
@@ -2841,16 +2661,6 @@ tbody tr:hover {
   .visual-top .chip {
     font-size: 6px;
   }
-  .prediction-floating {
-    padding: 10px;
-    margin-top: 27px;
-  }
-  .prediction-floating strong {
-    font-size: 7px;
-  }
-  .prediction-floating p {
-    font-size: 6px;
-  }
   .problem-course {
     display: none;
   }
@@ -3125,9 +2935,6 @@ tbody tr:hover {
   .forecast-alert h2 {
     font-size: 18px;
   }
-  .forecast-bottom {
-    grid-template-columns: 1fr;
-  }
   .forecast-picker {
     gap: 15px;
     padding: 16px;
@@ -3143,18 +2950,6 @@ tbody tr:hover {
   }
   .results-bottom {
     grid-template-columns: 1fr 1fr;
-  }
-  .team-member {
-    gap: 9px;
-  }
-  .team-member strong {
-    font-size: 9px;
-  }
-  .team-member p {
-    font-size: 6px;
-  }
-  .team-member > .chip {
-    display: none;
   }
   .dataset-stats {
     gap: 25px;
@@ -3246,9 +3041,6 @@ tbody tr:hover {
     font-size: 11px;
     max-width: 360px;
   }
-  .desktop-break {
-    display: none;
-  }
   .hero-actions {
     margin-top: 23px;
     gap: 9px;
@@ -3306,17 +3098,6 @@ tbody tr:hover {
   }
   .hero-visual .flow-pill small {
     font-size: 6px;
-  }
-  .prediction-floating {
-    margin-top: 25px;
-    margin-bottom: 8px;
-    padding: 11px 14px;
-  }
-  .prediction-floating strong {
-    font-size: 8px;
-  }
-  .prediction-floating p {
-    font-size: 7px;
   }
   .tank-caption {
     margin-top: -13px;
@@ -3661,17 +3442,6 @@ tbody tr:hover {
   .root-result .mini-metric {
     font-size: 9px;
   }
-  .global-problem {
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .global-problem > span {
-    font-size: 8px;
-  }
-  .global-problem button {
-    margin-left: 23px;
-    font-size: 8px;
-  }
   .two-columns {
     grid-template-columns: 1fr;
   }
@@ -3952,22 +3722,6 @@ tbody tr:hover {
   .forecast-how p {
     font-size: 9px;
   }
-  .leaderboard {
-    padding: 0 14px 12px;
-  }
-  .leader-row {
-    gap: 9px;
-  }
-  .leader-model > span {
-    font-size: 8px;
-    gap: 5px;
-  }
-  .leader-model > span .chip {
-    font-size: 5px;
-  }
-  .leader-row > strong {
-    font-size: 10px;
-  }
   .table-footer {
     gap: 15px;
     align-items: center;
@@ -3980,15 +3734,6 @@ tbody tr:hover {
   }
   .results-bottom {
     grid-template-columns: 1fr;
-  }
-  .team-member strong {
-    font-size: 11px;
-  }
-  .team-member p {
-    font-size: 8px;
-  }
-  .team-member > .chip {
-    display: flex;
   }
   .dataset-panel > p {
     font-size: 10px;
@@ -4042,23 +3787,6 @@ tbody tr:hover {
   position: relative;
   z-index: 1;
 }
-.hero h1.hero-en-title {
-  font-family: "Inter", sans-serif;
-  font-size: 84px;
-  letter-spacing: -4px !important;
-  line-height: 1;
-  font-weight: 800;
-  background: linear-gradient(100deg, #e8f7ff 0%, #76dcfc 35%, #35b7ed 55%, #e8f7ff 75%, #76dcfc 100%);
-  background-size: 250% 100%;
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-  animation: title-shimmer 7s linear infinite;
-}
-.hero h1.hero-en-title > span {
-  background: none;
-  color: inherit;
-}
 /* Urdu title. A solid colour with a glowing shadow (no gradient text): gradient text is clipped
    to the letter box, which cut off Urdu dots and the madd. The glow slowly breathes. */
 .hero h1.hero-ur-title {
@@ -4101,58 +3829,12 @@ tbody tr:hover {
     animation: none;
   }
 }
-@keyframes title-shimmer {
-  to {
-    background-position: -250% 0;
-  }
-}
-.urdu-pill {
-  display: inline-block;
-  margin-top: 12px;
-  padding: 4px 16px 6px;
-  border-radius: 999px;
-  border: 1px solid #38bdf855;
-  background: #38bdf814;
-  color: #76dcfc;
-  font-family: "Noto Sans Arabic", sans-serif;
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: normal;
-  box-shadow: 0 0 24px #38bdf822;
-}
-.hero-hint {
-  margin-top: 14px;
-  font-size: 10px;
-  color: var(--muted);
-  opacity: 0.8;
-  letter-spacing: 0.4px;
-}
 /* the tank drifts a little with the mouse (values set by WaterBackground) */
 .hero-visual {
   transform: translate(calc(var(--mx, 0) * 10px), calc(var(--my, 0) * 8px));
   transition: transform 0.6s ease-out;
 }
-[data-theme="light"] .hero h1.hero-en-title {
-  background-image: linear-gradient(100deg, #0c4a6e 0%, #0284c7 35%, #38bdf8 55%, #0c4a6e 75%, #0284c7 100%);
-}
-[data-theme="light"] .urdu-pill {
-  color: #0369a1;
-  background: #0284c712;
-  border-color: #0284c744;
-}
-@media (max-width: 900px) {
-  .hero h1.hero-en-title {
-    font-size: 56px;
-    letter-spacing: -2.5px !important;
-  }
-  .urdu-pill {
-    font-size: 15px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .hero h1.hero-en-title {
-    animation: none;
-  }
   .hero-visual {
     transform: none;
   }
@@ -4168,9 +3850,4 @@ tbody tr:hover {
   font-size: 14px;
   color: var(--text);
   max-width: 470px;
-}
-.hero-team {
-  margin-top: 12px;
-  font-size: 11px;
-  color: var(--muted);
 }

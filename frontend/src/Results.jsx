@@ -43,10 +43,11 @@ export default function Results({ data, real, models }) {
     [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
-    Promise.all([api.getScenarioErrors(), api.getIntegration(), api.getRootSummary()])
-      .then(([errors, integration, root]) => {
+    api
+      .getScenarioErrors()
+      .then((errors) => {
         if (active) {
-          setExtra({ errors, integration, root });
+          setExtra({ errors });
           setError(false);
         }
       })
