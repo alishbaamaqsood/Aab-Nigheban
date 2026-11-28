@@ -79,7 +79,7 @@ export function SectionTitle({ eyebrow, title, description, children }) {
       <div>
         <div className="eyebrow">
           <span />
-          {eyebrow || "آب نگہبان · WORKSPACE"}
+          {eyebrow || "Aab Nigheban · WORKSPACE"}
         </div>
         <h1>{title}</h1>
         <p>{description}</p>

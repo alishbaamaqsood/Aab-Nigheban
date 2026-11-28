@@ -32,7 +32,7 @@ function download(name, rows) {
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" })),
     a = document.createElement("a");
   a.href = url;
-  a.download = `آب-نگہبان-${name}.csv`;
+  a.download = `Aab-Nigheban-${name}.csv`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -43,10 +43,11 @@ export default function Results({ data, real, models }) {
     [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
-    Promise.all([api.getScenarioErrors(), api.getIntegration(), api.getRootSummary()])
-      .then(([errors, integration, root]) => {
+    api
+      .getScenarioErrors()
+      .then((errors) => {
         if (active) {
-          setExtra({ errors, integration, root });
+          setExtra({ errors });
           setError(false);
         }
       })

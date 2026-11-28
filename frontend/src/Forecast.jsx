@@ -6,7 +6,6 @@ import {
   AlertTriangle,
   TrendingDown,
   Clock3,
-  ArrowRight,
 } from "lucide-react";
 import {
   Area,
@@ -33,47 +32,11 @@ import {
   fmt,
 } from "./components";
 import { nearestIndex, dateClock } from "./Replay";
-import BeatTheAI from "./BeatTheAI";
 
 // "Shrunk k-NN (k=320, median), lambda=0/1/1/1/1" -> "k-NN (k = 320, median)"
 export function prettyModel(name = "") {
   const m = name.match(/k-NN \(k=(\d+), (\w+)\)/);
   return m ? `k-NN (k = ${m[1]}, ${m[2]})` : name;
-}
-// The backend compares 34 versions; group them into the 6 methods for the leaderboard.
-function family(name) {
-  if (name.includes("k-NN")) return "k-NN";
-  if (name.startsWith("Naive")) return "Naive forecast";
-  if (name.startsWith("Linear trend")) return "Linear trend";
-  if (name.startsWith("Ridge")) return "Ridge regression";
-  return name;
-}
-function bestPerMethod(results) {
-  const best = new Map();
-  for (const r of results) {
-    const f = family(r.model);
-    if (!best.has(f) || r.valid_mae < best.get(f).valid_mae) best.set(f, r);
-  }
-  return [...best.values()].sort((a, b) => a.valid_mae - b.valid_mae);
-}
-
-// One-line summary of how this particular forecast did against what really happened.
-function verdict(forecast) {
-  const rows = forecast.filter((f) => f.actual_cm != null);
-  if (!rows.length) return "No later readings to compare with (end of the dataset or a data gap).";
-  const errs = rows.map((f) => ({ f, e: Math.abs(f.predicted_cm - f.actual_cm) }));
-  const mean = errs.reduce((s, x) => s + x.e, 0) / errs.length;
-  const close = errs.filter((x) => x.e <= 1).length;
-  const worst = errs.reduce((a, b) => (b.e > a.e ? b : a));
-  const ahead = (m) => (m < 60 ? `${m} min` : `${m / 60} h`);
-  let text = `${close} of ${errs.length} forecasts within 1 cm of reality; average error ${fmt(mean, 2)} cm here.`;
-  if (worst.e > 5) {
-    const why = worst.f.actual_cm > worst.f.predicted_cm ? "the tank was refilled" : "water use jumped";
-    text += ` Big miss at ${ahead(worst.f.horizon_min)} (${fmt(worst.e, 1)} cm): ${why} - a sudden change the past 6 hours could not show.`;
-  } else if (worst.e > 0) {
-    text += ` Largest difference: ${fmt(worst.e, 1)} cm at ${ahead(worst.f.horizon_min)}.`;
-  }
-  return text;
 }
 export default function Forecast({ models, real }) {
   const [at, setAt] = useState("2018-03-24T03:00"),
@@ -313,7 +276,7 @@ export default function Forecast({ models, real }) {
               <p className="footnote">
                 Shading is a ±2 cm visual guide, not a calibrated confidence interval.{" "}
                 {USE_MOCK
-                  ? "Sample forecasts are illustrative; the leaderboard uses the supplied trained-model results."
+                  ? "Sample forecasts are illustrative, not trained-model output."
                   : "Forecasts come from the trained k-NN model; each starts at the last 5-minute reading before the chosen time."}
               </p>
             </Panel>
@@ -366,85 +329,6 @@ export default function Forecast({ models, real }) {
                 <span>Patterns, not guesswork.</span>
               </Panel>
             </div>
-          </div>
-          <BeatTheAI real={real} />
-          <div className="two-columns forecast-bottom">
-            <Panel>
-              <PanelTitle
-                icon={Trophy}
-                title="The model leaderboard"
-                sub="Validation mean absolute error · lower is better"
-              />
-              <div className="leaderboard">
-                {bestPerMethod(models.results)
-                  .map((r, i) => (
-                    <div
-                      className={`leader-row ${r.model === models.chosen_model ? "chosen" : ""}`}
-                      key={r.model}
-                    >
-                      <span className="rank">{String(i + 1).padStart(2, "0")}</span>
-                      <div className="leader-model">
-                        <span>
-                          {prettyModel(r.model)}
-                          {r.model === models.chosen_model && <Chip tone="green">SELECTED</Chip>}
-                        </span>
-                        <div className="leader-bar">
-                          <span
-                            style={{
-                              width: `${(r.valid_mae / 2.5) * 100}%`,
-                              animationDelay: `${i * 0.1}s`,
-                            }}
-                          />
-                        </div>
-                      </div>
-                      <strong>
-                        {r.valid_mae.toFixed(3)}
-                        <small> cm</small>
-                      </strong>
-                    </div>
-                  ))}
-              </div>
-            </Panel>
-            <Panel>
-              <PanelTitle
-                title="Prediction vs reality"
-                sub={`${data.from_clock} · horizons up to 6 hours`}
-              />
-              <div className="table-scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Horizon</th>
-                      <th>Forecast</th>
-                      <th>Actual</th>
-                      <th>Abs. error</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.forecast.map((f) => (
-                      <tr key={f.horizon_min}>
-                        <td>
-                          {f.horizon_min < 60
-                            ? `${f.horizon_min} min`
-                            : `${f.horizon_min / 60} ${f.horizon_min === 60 ? "hour" : "hours"}`}
-                        </td>
-                        <td className="text-purple">{fmt(f.predicted_cm, 2)} cm</td>
-                        <td>{f.actual_cm == null ? "—" : `${fmt(f.actual_cm, 2)} cm`}</td>
-                        <td>
-                          {f.actual_cm == null
-                            ? "—"
-                            : `${fmt(Math.abs(f.predicted_cm - f.actual_cm), 2)} cm`}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div className="insight-note">
-                <ShieldCheck size={17} />
-                <p>{verdict(data.forecast)}</p>
-              </div>
-            </Panel>
           </div>
         </>
       )}
