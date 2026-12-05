@@ -1,8 +1,8 @@
-# AquaGuard - Predicting Water-Tank Level and Preventing Overflow using Numerical Methods with AI-Assisted Demand Forecasting
+# Aab Nigheban - Predicting Water-Tank Level and Preventing Overflow using Numerical Methods with AI-Assisted Demand Forecasting
 
 **Smart water-tank monitoring with numerical methods and AI** – a Numerical Computing semester project.
 
-AquaGuard uses real readings from an ultrasonic sensor on a water tank (Mendeley *Tank 1* dataset,
+Aab Nigheban uses real readings from an ultrasonic sensor on a water tank (Mendeley *Tank 1* dataset,
 14 Feb – 3 Apr 2018, ~89,000 readings). It works out how much water the tank holds, when it becomes full
 or low, estimates the level between readings, and forecasts the level up to 6 hours ahead.
 
@@ -22,7 +22,7 @@ quiet period can take 1–3 s while the free-plan server wakes up.
 > **Predicting Water-Tank Level and Preventing Overflow** – Estimate the changing water level from inflow and
 > outflow rates, then identify when a tank may overflow or become empty.
 
-| Part of the problem | How AquaGuard answers it | Where |
+| Part of the problem | How Aab Nigheban answers it | Where |
 |---|---|---|
 | Estimate the changing level from **inflow and outflow rates** | V(t) = V0 + ∫(inflow − outflow) dt with **Trapezoidal** and **Simpson's 1/3**, checked against the exact level; on real data, inflow / outflow per day read from the level change | [scenario_results.md](docs/scenario_results.md), [real_data_results.md](docs/real_data_results.md) |
 | Identify when the tank may **overflow** or become **empty** | **IVT** check, then **Bisection** and **Newton-Raphson** solve V(t) = capacity and V(t) = 0; also how long it spills / stays dry | same reports, `POST /scenario` |
@@ -144,7 +144,7 @@ ignores samples within 12 hours of it, so it can never "remember" the answer.
 ## Project structure
 
 ```
-AquaGuard/
+Aab-Nigheban/
 ├── api/
 │   └── index.py                Vercel entry point (loads backend.main:app)
 ├── backend/
