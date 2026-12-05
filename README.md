@@ -10,9 +10,9 @@ or low, estimates the level between readings, and forecasts the level up to 6 ho
 
 | | Link |
 |---|---|
-| **Web app** (Aab Nigheban) | **https://aqua-guard-7be7.vercel.app** |
-| **Backend API** | **https://aqua-guard-omega.vercel.app** |
-| API docs (try every endpoint) | https://aqua-guard-omega.vercel.app/docs |
+| **Web app** (Aab Nigheban) | **https://aab-nigheban.vercel.app** |
+| **Backend API** | **https://aab-nigheban-api.vercel.app** |
+| API docs (try every endpoint) | https://aab-nigheban-api.vercel.app/docs |
 
 Both are deployed on Vercel and update automatically when `main` changes. The first request after a
 quiet period can take 1–3 s while the free-plan server wakes up.
