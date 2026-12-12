@@ -9,7 +9,7 @@ from datetime import datetime
 from functools import lru_cache
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from .interpolation import newton_forward, lagrange, forward_differences, interpolate_at
@@ -21,11 +21,16 @@ TABLES_JSON = os.path.join(DATA_DIR, "interpolation_tables.json")
 
 router = APIRouter(tags=["Back End I - Real Data, Interpolation"])
 
+# input limits, so one request cannot keep the server busy (high-degree interpolation is useless anyway: Runge)
+MAX_NODES = 50          # known points for interpolation
+MAX_EVAL = 5000         # points to estimate
+
 
 class InterpolateRequest(BaseModel):
-    x_points: list[float] = Field(..., description="known times (equally spaced for Newton's Forward)")
-    y_points: list[float] = Field(..., description="known levels")
-    x: list[float] = Field(..., description="times to estimate")
+    x_points: list[float] = Field(..., max_length=MAX_NODES,
+                                  description="known times (equally spaced for Newton's Forward)")
+    y_points: list[float] = Field(..., max_length=MAX_NODES, description="known levels")
+    x: list[float] = Field(..., max_length=MAX_EVAL, description="times to estimate")
     method: Literal["newton_forward", "lagrange", "both"] = "both"
 
 
@@ -57,7 +62,9 @@ def _data():
 
 
 @router.get("/interpolate/level")
-def get_level_at(at: str, method: Literal["newton_forward", "lagrange"] = "lagrange", n_points: int = 4):
+def get_level_at(at: str = Query(..., max_length=40),
+                 method: Literal["newton_forward", "lagrange"] = "lagrange",
+                 n_points: int = Query(4, ge=2, le=MAX_NODES)):
     """
     Tank 1 water level at any moment, e.g. at=2018-02-17 09:25:00 (or minutes since the start).
     Uses the n readings nearest that moment, from the same continuous piece of data.
@@ -111,7 +118,7 @@ def _forecaster():
 
 
 @router.get("/forecast")
-def get_forecast(at: str, low: float = 14.7):
+def get_forecast(at: str = Query(..., max_length=40), low: float = 14.7):
     """
     AI forecast of the Tank 1 level 30 min, 1 h, 2 h, 3 h and 6 h after `at`
     (e.g. at=2018-03-20 08:00:00, or minutes since the start), using the 6 h before it.
