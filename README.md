@@ -29,7 +29,7 @@ quiet period can take 1–3 s while the free-plan server wakes up.
 | (extension) Level between readings | Newton's Forward and Lagrange interpolation | [interpolation_results.md](docs/interpolation_results.md) |
 | (extension) Warn before it happens | k-NN forecast up to 6 h ahead with a low-level alert | [forecast_results.md](docs/forecast_results.md) |
 
-> **Deadline:** 4 December · **Status:** back end, front end and deployment complete · report, slides and viva prep left
+> **Deadline:** 4 December · **Status:** complete – back end, front end, deployment, security, report, slides, demo and viva all done
 
 ---
 
@@ -54,13 +54,14 @@ quiet period can take 1–3 s while the free-plan server wakes up.
 | | Deployment | Back end and front end on Vercel ([Live demo](#live-demo)) |
 | Quality | Tests | 67 automated tests (`pytest`), plus a cross-check of every method against SciPy / scikit-learn (all passed) |
 | | Reports | Readable result reports in [`docs/`](docs/README.md) |
+| | Security | HTTPS, CORS restriction, rate limiting, input and size limits, security headers, safe errors (see [Security](#security)) |
+| Submission | Report and slides | Project report and presentation slides completed |
+| | Demo and viva | Live demo given to the instructor; viva done |
+| | `field1` meaning | Confirmed: sensor-to-water distance, so level = 88 − field1 (see [Data notes](#data-notes)) |
 
 ### Left
 
-| Task | Notes |
-|---|---|
-| Report, slides, viva prep | Tables and explanations are ready in [`docs/`](docs/README.md); the live web app can be used for the demo |
-| Confirm the `field1` meaning | We treat it as sensor-to-water distance (level = 88 − field1), based on the data pattern; see [Data notes](#data-notes) |
+Nothing – the project is complete.
 
 ---
 
@@ -291,7 +292,7 @@ The protections are checked by `tests/test_security.py`.
 ## Data notes
 
 - **Dataset:** Mendeley Data, *Tank 1*: https://data.mendeley.com/datasets/s6tt6j22p9/2
-- **`field1`** is taken as the distance from the sensor down to the water (it rises slowly as water is
+- **`field1`** is the distance from the sensor down to the water (it rises slowly as water is
   used and drops suddenly at a refill), so **water level = 88 − field1** (cm).
 - Readings outside the sensor range (19–88 cm) are removed; gaps up to 15 min are filled, longer gaps are
   left empty and never guessed.
