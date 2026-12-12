@@ -6,7 +6,7 @@ from backend import security
 from backend.main import app
 
 client = TestClient(app)
-FRONT_END = "https://aqua-guard-7be7.vercel.app"
+FRONT_END = "https://aab-nigheban.vercel.app"
 
 
 def test_security_headers():
