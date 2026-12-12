@@ -9,7 +9,7 @@ import os
 from functools import lru_cache
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from .simulator import TankModel, DEFAULT_MODEL, simulate
@@ -27,21 +27,26 @@ REAL_DATA_FILES = ("tank1_clean.csv",)
 
 router = APIRouter(tags=["Back End II - Simulation, Integration, Root Finding"])
 
+# input limits, so one request cannot keep the server busy
+MAX_POINTS = 20_000     # readings in one request (a day at 5-min steps is 289)
+MAX_ITEMS = 20          # pump windows / usage peaks
+MIN_TOL = 1e-12         # tighter than float precision is pointless
+
 
 # ---------------------------------------------------------------- schemas
 class IntegrateRequest(BaseModel):
-    time: list[float] = Field(..., description="minutes, equally spaced")
-    values: list[float] = Field(..., description="net flow (L/min) or level")
+    time: list[float] = Field(..., max_length=MAX_POINTS, description="minutes, equally spaced")
+    values: list[float] = Field(..., max_length=MAX_POINTS, description="net flow (L/min) or level")
     method: Literal["trapezoidal", "simpson13", "both"] = "both"
     quantity: Literal["total", "average"] = "total"
 
 
 class RootRequest(BaseModel):
-    time: list[float] = Field(..., description="minutes")
-    level: list[float]
+    time: list[float] = Field(..., max_length=MAX_POINTS, description="minutes")
+    level: list[float] = Field(..., max_length=MAX_POINTS)
     target: float = Field(..., description="level that counts as full (or low)")
     method: Literal["bisection", "newton_raphson", "both"] = "both"
-    tol: float = Field(1e-6, gt=0)
+    tol: float = Field(1e-6, ge=MIN_TOL)
     start_hour: int = Field(0, ge=0, le=23, description="clock hour of time = 0")
 
 
@@ -60,13 +65,13 @@ class UsagePeakIn(BaseModel):
 class ScenarioRequest(BaseModel):
     capacity: float = Field(1000, gt=0, description="tank size, litres")
     initial: float = Field(400, ge=0, description="water at 00:00, litres")
-    pumps: list[PumpWindowIn] = Field(default_factory=lambda: [PumpWindowIn(start=330, end=390, rate=25),
+    pumps: list[PumpWindowIn] = Field(max_length=MAX_ITEMS, default_factory=lambda: [PumpWindowIn(start=330, end=390, rate=25),
                                                               PumpWindowIn(start=1080, end=1110, rate=12)])
     base_use: float = Field(0.3, ge=0, description="outflow all day, L/min")
-    peaks: list[UsagePeakIn] = Field(default_factory=lambda: [UsagePeakIn(center=450, height=6, width=45),
+    peaks: list[UsagePeakIn] = Field(max_length=MAX_ITEMS, default_factory=lambda: [UsagePeakIn(center=450, height=6, width=45),
                                                              UsagePeakIn(center=1230, height=4, width=60)])
     duration: float = Field(1440, gt=0, le=10080, description="minutes to simulate (max 7 days)")
-    step: float = Field(5, gt=0, le=60, description="integration step, minutes")
+    step: float = Field(5, ge=0.5, le=60, description="integration step, minutes")
 
 
 def _bad_request(e: Exception):
@@ -75,7 +80,7 @@ def _bad_request(e: Exception):
 
 # ---------------------------------------------------------------- simulator
 @router.get("/simulate")
-def get_simulation(duration: float = 1440, step: float = 5):
+def get_simulation(duration: float = Query(1440, gt=0, le=10080), step: float = Query(5, ge=0.1, le=60)):
     """Synthetic tank readings (time, net_flow, level, percent) for graphs/animation."""
     try:
         return simulate(duration, step)
@@ -128,7 +133,7 @@ def post_root(req: RootRequest):
 
 
 @router.get("/root/simulated")
-def get_root_simulated(tol: float = 1e-6):
+def get_root_simulated(tol: float = Query(1e-6, ge=MIN_TOL)):
     """Exact vs Bisection vs Newton-Raphson on the simulator (full and low thresholds)."""
     if tol <= 0:
         _bad_request(ValueError("tol must be positive"))
