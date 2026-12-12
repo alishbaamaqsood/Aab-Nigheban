@@ -20,6 +20,7 @@ app = FastAPI(title="AquaGuard API", version="0.1.0")
 # Only our own front end (and local dev servers) may call the API from a browser.
 # Add more with the ALLOWED_ORIGINS environment variable (comma-separated).
 DEFAULT_ORIGINS = (
+    "https://aab-nigheban.vercel.app,"
     "https://aqua-guard-7be7.vercel.app,"
     "http://localhost:8443,http://127.0.0.1:8443,"
     "http://localhost:5173,http://127.0.0.1:5173"
