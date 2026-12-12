@@ -52,7 +52,7 @@ quiet period can take 1–3 s while the free-plan server wakes up.
 | | API | `/scenario`, `/simulate`, `/integrate`, `/root`, `/error-tables`, `/real-data` |
 | Front End: Dashboard & Visualization | Web app | React + Vite app with 6 pages (below), connected to the API |
 | | Deployment | Back end and front end on Vercel ([Live demo](#live-demo)) |
-| Quality | Tests | 62 automated tests (`pytest`), plus a cross-check of every method against SciPy / scikit-learn (all passed) |
+| Quality | Tests | 67 automated tests (`pytest`), plus a cross-check of every method against SciPy / scikit-learn (all passed) |
 | | Reports | Readable result reports in [`docs/`](docs/README.md) |
 
 ### Left
@@ -148,7 +148,8 @@ Aab-Nigheban/
 ├── api/
 │   └── index.py                Vercel entry point (loads backend.main:app)
 ├── backend/
-│   ├── main.py                 FastAPI app (both routers)
+│   ├── main.py                 FastAPI app (both routers, CORS)
+│   ├── security.py             rate limit, size limit, security headers, safe errors
 │   ├── routes_backend1.py      API: interpolation, forecast
 │   ├── routes_backend2.py      API: simulation, integration, root finding, real data
 │   ├── data_cleaning.py        Excel files → data/tank1_clean.csv
@@ -170,7 +171,7 @@ Aab-Nigheban/
 │   └── forecast_model.json         model comparison + chosen settings (AI step 1)
 ├── models/
 │   └── knn_forecast.pkl        trained k-NN forecast model (AI step 2, loaded by /forecast)
-├── frontend/                   React + Vite web app
+├── frontend/                   React + Vite web app (vercel.json: security headers)
 │   └── src/                    pages (Dashboard, Simulator, Replay, Methods, Forecast, Results),
 │                               api.js (all API calls), config.js (API address)
 ├── docs/                       result reports and API docs (start at docs/README.md)
@@ -252,6 +253,38 @@ Full request / response details: [`docs/backend1_api.md`](docs/backend1_api.md),
 | Web app | `frontend` | Vite | Environment variable `VITE_API_BASE` = the backend URL (read at build time) |
 
 `.vercelignore` applies to both projects, so it must never ignore `frontend/`.
+
+---
+
+## Security
+
+The web app and the API are public, so both have basic protection against common web attacks.
+The app has no login, database or personal data, so the main risks are flooding the server with
+requests, sending oversized inputs, and attacks through the browser.
+
+| Protection | What it stops | Where |
+|---|---|---|
+| **HTTPS only** | Data being read or changed on the way; browsers are told to always use HTTPS (HSTS) | Vercel + security headers |
+| **CORS restriction** | Other websites calling the API from a visitor's browser; only the Aab Nigheban web app (and local dev servers) may | `backend/main.py` |
+| **Rate limiting** | One client flooding the server (denial of service): at most 120 requests per minute per IP, then `429 Too Many Requests` | `backend/security.py` |
+| **Request size limit** | Huge uploads: bodies over 1 MB get `413` | `backend/security.py` |
+| **Input validation** | Requests that would keep the server busy: limits on list sizes (20,000 readings, 50 interpolation points), step size, simulated time and tolerance; bad values get `422` | `backend/routes_backend1.py`, `backend/routes_backend2.py` |
+| **Security headers** | Clickjacking (showing the site inside another site's frame), content-type sniffing, leaking the page address | `backend/security.py`, `frontend/vercel.json` |
+| **Content-Security-Policy** | Script injection (XSS): the web app may load code only from itself, Google Fonts and the API | `frontend/vercel.json` |
+| **Safe error messages** | Leaking code details: an unexpected error returns only "Internal server error" | `backend/security.py` |
+
+Vercel also gives built-in DDoS protection on every deployment. The rate limit is kept in memory, so
+each running copy of the server counts on its own; it is a first line of defence.
+
+Settings (environment variables on the backend Vercel project):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `ALLOWED_ORIGINS` | the Aab Nigheban web app + local dev servers | websites allowed to call the API (comma-separated) |
+| `RATE_LIMIT` | `120` | requests per minute per IP (`0` turns it off) |
+| `MAX_BODY_BYTES` | `1048576` (1 MB) | largest request body allowed |
+
+The protections are checked by `tests/test_security.py`.
 
 ---
 
